@@ -30,7 +30,7 @@ function struggle(cases, stats) {
 }
 
 // Spaced repetition, Leitner style: each case sits in a box; a correct answer moves it up a
-// box, a miss (wrong, or out of time) sends it back to box 0. The box sets how long until
+// box, a wrong answer sends it back to box 0. The box sets how long until
 // the case is due again. Unseen cases are due.
 const MIN = 60 * 1000;
 const DAY = 24 * 60 * MIN;

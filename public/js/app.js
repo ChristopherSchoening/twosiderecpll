@@ -12,24 +12,24 @@ const session = { right: 0, total: 0, streak: 0 };
 let q = null;
 let answered = false;
 let shownAt = 0;
-let timeout = 0;
+let ticker = 0;
 
 function applyTheme() {
   document.documentElement.style.colorScheme = data.theme ?? '';
 }
 
-// Time limit (quiz mode only): a bar drains and running out counts as a miss.
-function startTimer() {
-  clearTimeout(timeout);
-  $('timer').hidden = !data.limit || data.mode !== 'quiz';
-  if ($('timer').hidden) return;
-  const bar = $('timer').firstElementChild;
-  bar.style.setProperty('--limit', `${data.limit}s`);
-  bar.style.animation = 'none';
-  bar.offsetWidth; // restart the animation
-  bar.style.animation = '';
-  bar.style.animationPlayState = '';
-  timeout = setTimeout(() => answer(null), data.limit * 1000);
+// The clock under the cube (quiz mode only): counts up while a question is open and stops
+// at the answer, showing how long it took.
+function showClock(ms) {
+  $('clock').textContent = `${(ms / 1000).toFixed(1)} s`;
+}
+function startClock() {
+  clearInterval(ticker);
+  $('clock').hidden = data.mode !== 'quiz';
+  if ($('clock').hidden) return;
+  showClock(0);
+  shownAt = performance.now();
+  ticker = setInterval(() => showClock(performance.now() - shownAt), 100);
 }
 
 function showQuestion() {
@@ -48,7 +48,7 @@ function showQuestion() {
   $('score').hidden = data.mode === 'tree';
   for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === data.mode);
   $('choices').classList.toggle('tree', data.mode === 'tree');
-  startTimer();
+  startClock();
   if (data.mode === 'tree') {
     q.wrong = 0;
     showNode(TREE);
@@ -60,7 +60,6 @@ function showQuestion() {
     return b;
   }));
   setFeedback('Which PLL is this?');
-  shownAt = performance.now();
 }
 
 function button(label, onClick) {
@@ -138,14 +137,13 @@ function renderMap(node) {
   return frag;
 }
 
-// `picked` is null when the time limit ran out.
 function answer(picked) {
   if (answered) return;
   answered = true;
-  clearTimeout(timeout);
-  $('timer').firstElementChild.style.animationPlayState = 'paused';
+  clearInterval(ticker);
   const ok = picked === q.target;
   const ms = performance.now() - shownAt;
+  showClock(ms);
 
   const stat = (data.stats[q.target.name] ??= { seen: 0, correct: 0, ms: 0 });
   stat.seen++;
@@ -166,11 +164,11 @@ function answer(picked) {
   }
   const fb = $('feedback');
   fb.className = `feedback ${ok ? 'good' : 'bad'}`;
-  fb.textContent = `${ok ? '✓' : picked ? '✗ It was' : '⏱ Out of time, it was'} ${q.target.name} — ${q.target.alg}`;
+  fb.textContent = `${ok ? '✓' : '✗ It was'} ${q.target.name} — ${q.target.alg}`;
   showTopView(q.target);
   $('explain').replaceChildren(
     ...explanation(`Why it's ${q.target.name}:`, q.target.name),
-    ...(picked && !ok ? explanation(`Why not ${picked.name}:`, picked.name) : []),
+    ...(ok ? [] : explanation(`Why not ${picked.name}:`, picked.name)),
   );
   $('next').hidden = false;
   $('next').focus();
@@ -217,8 +215,7 @@ $('menu-btn').addEventListener('click', () => {
   renderStats();
   $('choice-count').value = String(data.choices);
   $('top-colour').value = data.top;
-  $('time-limit').value = String(data.limit);
-  clearTimeout(timeout);
+  clearInterval(ticker); // time spent in the menu isn't answer time
   setCases(data.cases);
   $('menu').showModal();
 });
@@ -240,12 +237,7 @@ $('choice-count').addEventListener('change', (e) => {
   save(data);
   showQuestion();
 });
-$('time-limit').addEventListener('change', (e) => {
-  data.limit = Number(e.target.value);
-  save(data);
-  showQuestion();
-});
-// The timer stops while the menu is open; closing it on an unanswered question restarts it.
+// Closing the menu on an unanswered question starts it afresh, so the clock restarts.
 $('menu').addEventListener('close', () => {
   if (!answered && data.mode === 'quiz') showQuestion();
 });

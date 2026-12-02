@@ -90,9 +90,7 @@ button.icon { min-height: 40px; min-width: 40px; padding: 0; }
 .tv-arrows line { stroke: var(--ink); stroke-width: 0.8; }
 #tv-head path { fill: var(--ink); }
 
-.timer { height: 6px; margin-top: 8px; border-radius: 3px; background: var(--line); overflow: hidden; }
-.timer div { height: 100%; background: var(--fg); transform-origin: left; animation: drain var(--limit) linear forwards; }
-@keyframes drain { to { transform: scaleX(0); } }
+.clock { text-align: center; margin: 4px 0 0; font-variant-numeric: tabular-nums; opacity: 0.75; }
 
 .feedback { text-align: center; min-height: 1.5em; margin: 8px 0 12px; font-weight: 600; }
 .feedback.good { color: var(--good); }
