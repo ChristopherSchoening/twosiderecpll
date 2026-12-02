@@ -34,8 +34,10 @@ Every question is randomised: the case, the AUF (the U-turn offset of the top la
 which colour sits in front (and the top colour, if set to random). The same case therefore
 shows different colours each time.
 
-A clock under the cube shows how long each quiz question takes; the time is tracked per case
-in the stats. Quiz questions are scheduled with spaced repetition (Leitner boxes): a correct answer moves
+The answer time is always tracked per case in the stats; **Show timer** (off by default) also
+shows a clock under the cube that counts up during each quiz question.
+
+Quiz questions are scheduled with spaced repetition (Leitner boxes): a correct answer moves
 a case up a box (due again after 2 min, 10 min, 1 day, 3 days, 7 days, 21 days), a wrong answer sends
 it back to the start. Cases that are due come first, weighted towards the ones you struggle
 with; when none is due, any case may come up.

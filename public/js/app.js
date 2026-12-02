@@ -18,17 +18,18 @@ function applyTheme() {
   document.documentElement.style.colorScheme = data.theme ?? '';
 }
 
-// The clock under the cube (quiz mode only): counts up while a question is open and stops
-// at the answer, showing how long it took.
+// The optional clock under the cube (setting "Show timer", quiz mode only): counts up while
+// a question is open and stops at the answer, showing how long it took. The answer time is
+// tracked for the stats either way.
 function showClock(ms) {
   $('clock').textContent = `${(ms / 1000).toFixed(1)} s`;
 }
 function startClock() {
   clearInterval(ticker);
-  $('clock').hidden = data.mode !== 'quiz';
+  shownAt = performance.now();
+  $('clock').hidden = !data.timer || data.mode !== 'quiz';
   if ($('clock').hidden) return;
   showClock(0);
-  shownAt = performance.now();
   ticker = setInterval(() => showClock(performance.now() - shownAt), 100);
 }
 
@@ -215,7 +216,8 @@ $('menu-btn').addEventListener('click', () => {
   renderStats();
   $('choice-count').value = String(data.choices);
   $('top-colour').value = data.top;
-  clearInterval(ticker); // time spent in the menu isn't answer time
+  $('show-timer').checked = data.timer;
+  clearInterval(ticker); // time spent in the menu isn't answer time (see the close handler)
   setCases(data.cases);
   $('menu').showModal();
 });
@@ -237,7 +239,12 @@ $('choice-count').addEventListener('change', (e) => {
   save(data);
   showQuestion();
 });
-// Closing the menu on an unanswered question starts it afresh, so the clock restarts.
+$('show-timer').addEventListener('change', (e) => {
+  data.timer = e.target.checked;
+  save(data);
+  showQuestion();
+});
+// Closing the menu on an unanswered question starts it afresh, so the time restarts.
 $('menu').addEventListener('close', () => {
   if (!answered && data.mode === 'quiz') showQuestion();
 });
