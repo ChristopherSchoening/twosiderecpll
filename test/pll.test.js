@@ -1,0 +1,67 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { solved, apply, invert, stickers, SCHEME, FACES } from '../public/js/cube.js';
+import { PLL, questionState } from '../public/js/pll.js';
+import { newQuestion } from '../public/js/quiz.js';
+
+const key = (s) => `${s.pos}|${s.n}|${s.color}`;
+const fingerprint = (state) => stickers(state).map(key).sort().join(';');
+const faceOf = (n) => Object.keys(FACES).find((f) => FACES[f].join() === n.join());
+
+// Bottom two layers and the whole top face are solved; only the top layer's side stickers may differ.
+function isPllCase(state) {
+  return stickers(state).every((s) => (s.pos[1] === 1 && s.n[1] === 0) || s.color === SCHEME[faceOf(s.n)]);
+}
+
+// Side stickers of the top layer, in ring order, as (home side of colour - side of position) mod 4,
+// canonicalised over AUF / whole-cube y rotation.
+const HOME = { green: 0, orange: 1, blue: 2, red: 3 };
+function signature(state) {
+  const at = new Map(stickers(state).map((s) => [`${s.pos}|${s.n}`, s.color]));
+  const ring = [];
+  for (const x of [-1, 0, 1]) ring.push(at.get(`${x},1,1|0,0,1`));
+  for (const z of [1, 0, -1]) ring.push(at.get(`1,1,${z}|1,0,0`));
+  for (const x of [1, 0, -1]) ring.push(at.get(`${x},1,-1|0,0,-1`));
+  for (const z of [-1, 0, 1]) ring.push(at.get(`-1,1,${z}|-1,0,0`));
+  const delta = ring.map((c, i) => (HOME[c] - Math.floor(i / 3) + 4) % 4);
+  const forms = [];
+  for (let s = 0; s < 4; s++) for (let c = 0; c < 4; c++) {
+    forms.push(delta.map((_, i) => (delta[(i + 3 * s) % 12] + c) % 4).join(''));
+  }
+  return forms.sort()[0];
+}
+
+test('invert undoes an algorithm', () => {
+  const alg = "R U2 M' x y' D2 r";
+  assert.equal(fingerprint(apply(apply(solved(), alg), invert(alg))), fingerprint(solved()));
+});
+
+for (const p of PLL) {
+  test(`${p.name}: alg yields a valid PLL case and the question state is solved by it`, () => {
+    assert.ok(isPllCase(apply(solved(), p.alg)), 'bottom layers / top face broken by alg');
+    assert.equal(fingerprint(apply(questionState(p, 0, 0), p.alg)), fingerprint(solved()));
+  });
+}
+
+test('all 21 cases are distinct', () => {
+  assert.equal(PLL.length, 21);
+  assert.equal(new Set(PLL.map((p) => signature(apply(solved(), p.alg)))).size, 21);
+});
+
+test('question state stays recognisable under AUF and yaw', () => {
+  for (const p of PLL) {
+    const base = signature(questionState(p, 0, 0));
+    for (let auf = 0; auf < 4; auf++) for (let yaw = 0; yaw < 4; yaw++) {
+      assert.equal(signature(questionState(p, auf, yaw)), base);
+    }
+  }
+});
+
+test('newQuestion offers the answer exactly once, never repeats last', () => {
+  for (const choices of [4, 6, 9, 21]) for (let i = 0; i < 50; i++) {
+    const q = newQuestion({ choices, last: 'T' });
+    assert.notEqual(q.target.name, 'T');
+    assert.equal(q.options.filter((o) => o === q.target).length, 1);
+    assert.equal(q.options.length, choices);
+  }
+});

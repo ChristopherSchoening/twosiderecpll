@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Two-Side PLL Trainer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Two-side PLL</h1>
+    <div class="bar">
+      <span id="score">0/0 · streak 0</span>
+      <button id="menu-btn" class="icon" aria-label="Statistics and settings">☰</button>
+      <button id="theme-btn" class="icon" aria-label="Toggle light/dark theme">◐</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="stage" role="img" aria-label="A Rubik's cube with the bottom two layers solved, seen from the front-right">
+      <div id="cube" class="cube"></div>
+    </div>
+    <p id="feedback" class="feedback" aria-live="polite"></p>
+    <div id="choices" class="choices"></div>
+    <button id="next" class="next" hidden>Next</button>
+  </main>
+
+  <dialog id="menu">
+    <form method="dialog">
+      <label>Answer choices
+        <select id="choice-count">
+          <option value="4">4</option>
+          <option value="6">6</option>
+          <option value="9">9</option>
+          <option value="21">All 21</option>
+        </select>
+      </label>
+      <table>
+        <thead><tr><th>Case</th><th>Seen</th><th>Correct</th><th>Avg time</th></tr></thead>
+        <tbody id="stats"></tbody>
+      </table>
+      <div class="row">
+        <button type="button" id="reset">Reset stats</button>
+        <button>Close</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+// Everything lives in localStorage on this device.
+const KEY = 'twosidepll.v1';
+
+const defaults = () => ({ theme: null, choices: 6, stats: {} });
+
+export function load() {
+  try {
+    return { ...defaults(), ...JSON.parse(localStorage.getItem(KEY)) };
+  } catch {
+    return defaults();
+  }
+}
+
+export function save(data) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+  } catch {
+    // storage unavailable (private mode / quota): the session still works
+  }
+}
