@@ -11,7 +11,8 @@ transforms from a small sticker-level cube simulator.
 
 1. Look at the cube and pick the matching case from the buttons.
 2. Correct: it turns green. Wrong: your pick turns red and the right answer green. Either
-   way you see the algorithm and the decision tree's reasoning: the steps that lead to the
+   way you see the algorithm, a top-down diagram of the case with arrows showing where the
+   algorithm moves each piece, and the decision tree's reasoning: the steps that lead to the
    right case (all ✓), and for a wrong pick the path towards your pick: ✓ up to the rule that
    rules it out, ✗ at that rule (with what this cube shows instead), then the rest of your
    pick's path greyed out. Press **Next** for the next case.

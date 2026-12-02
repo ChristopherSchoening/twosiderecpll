@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { solved, apply, invert, stickers, SCHEME, FACES } from '../public/js/cube.js';
-import { PLL, questionState } from '../public/js/pll.js';
+import { PLL, questionState, arrows } from '../public/js/pll.js';
 import { newQuestion } from '../public/js/quiz.js';
 
 const key = (s) => `${s.pos}|${s.n}|${s.color}`;
@@ -89,4 +89,28 @@ test('newQuestion favours struggling cases more the worse they go, without alway
   for (let i = 0; i < 4000; i++) count[newQuestion({ choices: 4, cases, stats }).target.name]++;
   assert.ok(count.Z > count.T && count.T > count.Aa && count.T > count.H, JSON.stringify(count));
   assert.ok(count.Z < 4000 && count.Aa > 0 && count.H > 0, JSON.stringify(count));
+});
+
+test('top-down diagrams have each case\'s standard arrows', () => {
+  // C / E: corner / edge swap (two-headed arrow), c / e: one step of a corner / edge cycle.
+  const expected = {
+    Aa: 'ccc', Ab: 'ccc', E: 'CC', F: 'CE', Ga: 'ccceee', Gb: 'ccceee', Gc: 'ccceee', Gd: 'ccceee',
+    H: 'EE', Ja: 'CE', Jb: 'CE', Na: 'CE', Nb: 'CE', Ra: 'CE', Rb: 'CE', T: 'CE',
+    Ua: 'eee', Ub: 'eee', V: 'CE', Y: 'CE', Z: 'EE',
+  };
+  const corner = ([c, r]) => c !== 1 && r !== 1;
+  for (const p of PLL) {
+    const kinds = arrows(p).map((a) => {
+      assert.equal(corner(a.from), corner(a.to), `${p.name} mixes a corner and an edge`);
+      assert.ok([...a.from, ...a.to].every((v) => v >= 0 && v <= 2) && a.from.join() !== '1,1');
+      const k = corner(a.from) ? 'c' : 'e';
+      return a.swap ? k.toUpperCase() : k;
+    });
+    assert.equal(kinds.sort().join(''), expected[p.name], p.name);
+  }
+  // Orientation: T swaps the right corners and the left/right edges; Jb the right corners
+  // and the right/front edges.
+  const swaps = (name) => arrows(PLL.find((p) => p.name === name)).map((a) => [a.from, a.to].sort().join(' ')).sort();
+  assert.deepEqual(swaps('T'), ['0,1 2,1', '2,0 2,2']);
+  assert.deepEqual(swaps('Jb'), ['1,2 2,1', '2,0 2,2']);
 });

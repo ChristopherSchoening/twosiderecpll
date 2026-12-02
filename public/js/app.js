@@ -1,6 +1,6 @@
-import { PLL, questionState } from './pll.js';
+import { PLL, questionState, arrows } from './pll.js';
 import { stickers } from './cube.js';
-import { renderCube } from './render.js';
+import { renderCube, renderTopView } from './render.js';
 import { newQuestion } from './quiz.js';
 import { load, save } from './store.js';
 import { TREE, view, explain } from './tree.js';
@@ -26,6 +26,7 @@ function showQuestion() {
   $('next').hidden = true;
   $('path').replaceChildren();
   $('explain').replaceChildren();
+  $('topview').hidden = true;
   $('map').hidden = data.mode !== 'tree';
   for (const li of document.querySelectorAll('#map .on')) li.classList.remove('on');
   $('score').hidden = data.mode === 'tree';
@@ -61,8 +62,10 @@ function setFeedback(text, kind = '') {
 function showNode(node) {
   if (typeof node === 'string') {
     const turns = q.wrong ? ` (${q.wrong} wrong turn${q.wrong > 1 ? 's' : ''})` : '';
-    setFeedback(`✓ ${node}${turns} — ${PLL.find((p) => p.name === node).alg}`, q.wrong ? '' : 'good');
+    const p = PLL.find((c) => c.name === node);
+    setFeedback(`✓ ${node}${turns} — ${p.alg}`, q.wrong ? '' : 'good');
     $('choices').replaceChildren();
+    showTopView(p);
     $('next').hidden = false;
     $('next').focus();
     return;
@@ -143,12 +146,20 @@ function answer(picked) {
   const fb = $('feedback');
   fb.className = `feedback ${ok ? 'good' : 'bad'}`;
   fb.textContent = `${ok ? '✓' : `✗ It was`} ${q.target.name} — ${q.target.alg}`;
+  showTopView(q.target);
   $('explain').replaceChildren(
     ...explanation(`Why it's ${q.target.name}:`, q.target.name),
     ...(ok ? [] : explanation(`Why not ${picked.name}:`, picked.name)),
   );
   $('next').hidden = false;
   $('next').focus();
+}
+
+// The case as a top-down diagram, oriented for its alg: arrows show where each piece goes.
+function showTopView(p) {
+  renderTopView($('topview'), arrows(p));
+  $('topview').setAttribute('aria-label', `${p.name} from above: arrows show where the alg moves each piece`);
+  $('topview').hidden = false;
 }
 
 // The decision tree's steps towards `name`: ✓ holds for this cube, ✗ rules it out, and

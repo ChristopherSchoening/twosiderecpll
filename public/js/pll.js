@@ -33,3 +33,35 @@ export function questionState({ alg }, auf, yaw) {
   if (yaw) s = apply(s, 'y'.repeat(yaw).split('').join(' '));
   return s;
 }
+
+// The top-down diagram of a case: where each top-layer piece goes, as arrows between cells
+// of a 3×3 grid ([column, row], row 0 = back, row 2 = front). A swap is one two-headed
+// arrow; each step of a 3-cycle is its own arrow.
+// Some algs end with a U turn built in, so the diagram is of the alg plus the AUF that makes
+// it a pure PLL: no 4-cycle (that is a U turn's), then the fewest pieces moved.
+export function arrows({ alg }) {
+  const start = solved();
+  const cycles = (auf) => {
+    const end = apply(start, [alg, ...Array(auf).fill('U')].join(' '));
+    const to = new Map(start.map((c, i) => [c.pos.join(), end[i].pos]));
+    const seen = new Set();
+    const found = [];
+    for (let { pos } of start) {
+      const cycle = [];
+      for (; !seen.has(pos.join()); pos = to.get(pos.join())) {
+        seen.add(pos.join());
+        cycle.push(pos);
+      }
+      if (cycle.length > 1) found.push(cycle);
+    }
+    return found;
+  };
+  const size = (cs) => cs.flat().length;
+  const pure = [0, 1, 3, 2].map(cycles)
+    .filter((cs) => cs.every((c) => c.length !== 4))
+    .reduce((best, cs) => (size(cs) < size(best) ? cs : best));
+  const cell = ([x, , z]) => [x + 1, z + 1];
+  return pure.flatMap((c) => (c.length === 2
+    ? [{ from: cell(c[0]), to: cell(c[1]), swap: true }]
+    : c.map((p, i) => ({ from: cell(p), to: cell(c[(i + 1) % c.length]), swap: false }))));
+}
