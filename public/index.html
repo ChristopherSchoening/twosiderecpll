@@ -18,6 +18,10 @@
   </header>
 
   <main>
+    <div class="modes" role="group" aria-label="Mode">
+      <button data-mode="quiz">Pick the case</button>
+      <button data-mode="tree">Decision tree</button>
+    </div>
     <div class="stage" role="img" aria-label="A Rubik's cube with the bottom two layers solved, seen from the front-right">
       <div id="cube" class="cube"></div>
     </div>
@@ -29,12 +33,6 @@
 
   <dialog id="menu">
     <form method="dialog">
-      <label>Mode
-        <select id="mode">
-          <option value="quiz">Pick the case</option>
-          <option value="tree">Decision tree</option>
-        </select>
-      </label>
       <label>Answer choices
         <select id="choice-count">
           <option value="4">4</option>

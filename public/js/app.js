@@ -26,6 +26,7 @@ function showQuestion() {
   $('next').hidden = true;
   $('path').replaceChildren();
   $('score').hidden = data.mode === 'tree';
+  for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === data.mode);
   $('choices').classList.toggle('tree', data.mode === 'tree');
   if (data.mode === 'tree') {
     q.view = view(state);
@@ -131,7 +132,6 @@ function renderStats() {
 $('next').addEventListener('click', showQuestion);
 $('menu-btn').addEventListener('click', () => {
   renderStats();
-  $('mode').value = data.mode;
   $('choice-count').value = String(data.choices);
   $('menu').showModal();
 });
@@ -141,11 +141,13 @@ $('theme-btn').addEventListener('click', () => {
   save(data);
   applyTheme();
 });
-$('mode').addEventListener('change', (e) => {
-  data.mode = e.target.value;
-  save(data);
-  showQuestion();
-});
+for (const b of document.querySelectorAll('[data-mode]')) {
+  b.addEventListener('click', () => {
+    data.mode = b.dataset.mode;
+    save(data);
+    showQuestion();
+  });
+}
 $('choice-count').addEventListener('change', (e) => {
   data.choices = Number(e.target.value);
   save(data);

@@ -12,11 +12,10 @@ transforms from a small sticker-level cube simulator.
 1. Look at the cube and pick the matching case from the buttons.
 2. Correct: it turns green and the next case comes after a short pause.
    Wrong: the right answer is highlighted with its algorithm; press **Next**.
-3. **☰** opens the stats (per-case count, accuracy, average time), the mode and the number
-   of answer choices (4 / 6 / 9 / all 21). Fewer choices makes it easier; "All 21" is the
-   real thing.
+3. **☰** opens the stats (per-case count, accuracy, average time) and the number of answer
+   choices (4 / 6 / 9 / all 21). Fewer choices makes it easier; "All 21" is the real thing.
 
-**Decision tree mode** (☰ → Mode) is for learning how to recognise each case. You answer
+**Decision tree mode** (the switch at the top: *Pick the case* / *Decision tree*) is for learning how to recognise each case. You answer
 questions about what you see (headlights, bars, opposite colours, …) one step at a time.
 A wrong answer turns red and you try again. The steps you got right are listed above the
 current question. The last step names the case and shows its algorithm. This mode doesn't

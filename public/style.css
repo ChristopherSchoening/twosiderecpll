@@ -39,6 +39,10 @@ button, select {
 button:disabled { cursor: default; }
 button.icon { min-height: 40px; min-width: 40px; padding: 0; }
 
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.modes button { min-height: 40px; }
+.modes button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+
 /* --- 3D cube --- */
 .stage {
   height: calc(var(--s) * 5.4);
