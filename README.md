@@ -34,6 +34,13 @@ Every question is randomised: the case, the AUF (the U-turn offset of the top la
 which colour sits in front (and the top colour, if set to random). The same case therefore
 shows different colours each time.
 
+**Merge mirrors** (off by default) treats a case and its mirror image as one answer:
+Aa/Ab → A, Ja/Jb → J, Na/Nb → N, Ra/Rb → R, Ua/Ub → U. The G perms are the exception, since
+Ga and Gb are not mirrors of each other: they become Ga/Gc and Gb/Gd. This changes the
+answer buttons and the decision tree: its leaves name the merged answers, and questions that
+only told a case from its mirror are left out. Feedback still names the exact case and its
+algorithm, and stats stay per case.
+
 The answer time is always tracked per case in the stats; **Show timer** (off by default) also
 shows a clock under the cube that counts up during each quiz question.
 

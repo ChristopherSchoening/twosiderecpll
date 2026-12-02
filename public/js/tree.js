@@ -1,4 +1,5 @@
 import { scheme, stickers } from './cube.js';
+import { MIRROR, group } from './pll.js';
 
 // Decision tree for two-side recognition. It only uses what is visible on the top layer's
 // two side faces, and only colour relations (same / opposite), so it works for any AUF, any
@@ -35,8 +36,6 @@ const full = (v, s) => barFront(v, s) && barOuter(v, s);
 const barCount = (v) => [LEFT, RIGHT].reduce((n, s) => n + barFront(v, s) + barOuter(v, s), 0);
 
 // Mirror cases, for subtrees written once for "side P" and reused with P = right.
-const MIRROR = { Aa: 'Ab', Ga: 'Gc', Gb: 'Gd', Ja: 'Jb', Na: 'Nb', Ra: 'Rb', Ua: 'Ub' };
-for (const [a, b] of Object.entries(MIRROR)) MIRROR[b] = a;
 const mirrorOf = (P) => (name) => (P === RIGHT ? MIRROR[name] ?? name : name);
 
 const yesNo = (q, test, yes, no) => ({
@@ -250,27 +249,45 @@ export const TREE = {
   ],
 };
 
-// Every root-to-leaf path, by case name. A case has several (one per way its AUFs look).
-const PATHS = new Map();
-(function collect(node, steps) {
-  for (const option of node.options) {
-    const path = [...steps, { node, option }];
-    if (typeof option.next !== 'string') collect(option.next, path);
-    else PATHS.set(option.next, [...(PATHS.get(option.next) ?? []), path]);
-  }
-})(TREE, []);
+// The same tree when a case and its mirror are one answer (setting "Merge mirrors"): leaves
+// name the answer (pll.js:group), and a question whose answers all lead to the same one is
+// left out.
+function merged(node) {
+  if (typeof node === 'string') return group(node, true);
+  const options = node.options.map((o) => ({ ...o, next: merged(o.next) }));
+  const leaf = options[0].next;
+  return typeof leaf === 'string' && options.every((o) => o.next === leaf) ? leaf : { q: node.q, options };
+}
+const MERGED = merged(TREE);
 
-// The tree's reasoning for "is this view case `name`?", along the path to `name` that
-// follows the view furthest. Steps up to the split hold (`holds: true`). The step where the
-// path leaves the view's own path fails (`holds: false`, `here` = the answer that applies).
-// Later steps belong to a branch this view isn't in, so they aren't judged (`holds: null`).
-// For the right case every step holds.
-export function explain(v, name) {
+// The tree to use: leaves are case names, or with `merge` answers that count mirrors as one.
+export const tree = (merge) => (merge ? MERGED : TREE);
+
+// Every root-to-leaf path, by leaf. A leaf has several (one per way its AUFs look).
+function paths(root) {
+  const found = new Map();
+  (function collect(node, steps) {
+    for (const option of node.options) {
+      const path = [...steps, { node, option }];
+      if (typeof option.next !== 'string') collect(option.next, path);
+      else found.set(option.next, [...(found.get(option.next) ?? []), path]);
+    }
+  })(root, []);
+  return found;
+}
+const PATHS = { false: paths(TREE), true: paths(MERGED) };
+
+// The tree's reasoning for "is this view `name`?" (a leaf of tree(merge)), along the path to
+// `name` that follows the view furthest. Steps up to the split hold (`holds: true`). The
+// step where the path leaves the view's own path fails (`holds: false`, `here` = the answer
+// that applies). Later steps belong to a branch this view isn't in, so they aren't judged
+// (`holds: null`). For the right answer every step holds.
+export function explain(v, name, merge = false) {
   const split = (path) => {
     const i = path.findIndex(({ option }) => !option.when(v));
     return i === -1 ? Infinity : i;
   };
-  const path = PATHS.get(name).reduce((best, p) => (split(p) > split(best) ? p : best));
+  const path = PATHS[merge].get(name).reduce((best, p) => (split(p) > split(best) ? p : best));
   const at = split(path);
   return path.map(({ node, option }, i) => ({
     q: node.q,

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { solved, apply, invert, stickers, scheme, COLOURS, SCHEME, FACES } from '../public/js/cube.js';
-import { PLL, questionState, arrows } from '../public/js/pll.js';
+import { PLL, questionState, arrows, group, members } from '../public/js/pll.js';
 import { newQuestion, review } from '../public/js/quiz.js';
 
 const key = (s) => `${s.pos}|${s.n}|${s.color}`;
@@ -78,7 +78,8 @@ test('newQuestion offers the answer exactly once, never repeats last', () => {
   for (const choices of [4, 6, 9, 21]) for (let i = 0; i < 50; i++) {
     const q = newQuestion({ choices, last: 'T' });
     assert.notEqual(q.target.name, 'T');
-    assert.equal(q.options.filter((o) => o === q.target).length, 1);
+    assert.equal(q.answer, q.target.name);
+    assert.equal(q.options.filter((o) => o === q.answer).length, 1);
     assert.equal(q.options.length, choices);
   }
 });
@@ -88,7 +89,7 @@ test('newQuestion draws target and options only from the chosen cases, capped by
   for (let i = 0; i < 50; i++) {
     const q = newQuestion({ choices: 6, last: 'T', cases });
     assert.notEqual(q.target.name, 'T');
-    assert.deepEqual(q.options, cases);
+    assert.deepEqual(q.options, ['Aa', 'T', 'Z']);
   }
   const pair = PLL.filter((p) => ['H', 'Ua'].includes(p.name));
   assert.equal(newQuestion({ choices: 4, last: 'H', cases: pair }).target.name, 'Ua');
@@ -160,4 +161,23 @@ test('newQuestion only asks cases that are due, and any case when none is', () =
   const seen = new Set();
   for (let i = 0; i < 100; i++) seen.add(newQuestion({ choices: 4, cases, stats: later, now, last: 'Z' }).target.name);
   assert.deepEqual([...seen].sort(), ['Aa', 'T']);
+});
+
+test('merging mirrors: one answer per mirror pair, G split into its two pairs, others unchanged', () => {
+  const answers = [...new Set(PLL.map((p) => group(p.name, true)))];
+  assert.deepEqual(answers, ['A', 'E', 'F', 'Ga/Gc', 'Gb/Gd', 'H', 'J', 'N', 'R', 'T', 'U', 'V', 'Y', 'Z']);
+  assert.deepEqual(members('U', true).map((p) => p.name), ['Ua', 'Ub']);
+  assert.deepEqual(members('Gb/Gd', true).map((p) => p.name), ['Gb', 'Gd']);
+  for (const p of PLL) assert.equal(group(p.name, false), p.name);
+});
+
+test('newQuestion with merged mirrors offers answers, not cases, capped by their number', () => {
+  for (let i = 0; i < 100; i++) {
+    const q = newQuestion({ choices: 21, merge: true });
+    assert.equal(q.answer, group(q.target.name, true));
+    assert.equal(q.options.length, 14);
+    assert.equal(q.options.filter((o) => o === q.answer).length, 1);
+  }
+  const cases = PLL.filter((p) => ['Ra', 'Rb', 'T'].includes(p.name));
+  for (let i = 0; i < 20; i++) assert.deepEqual(newQuestion({ choices: 6, cases, merge: true }).options, ['R', 'T']);
 });

@@ -25,6 +25,22 @@ export const PLL = [
   { name: 'Z', alg: "M' U M2 U M2 U M' U2 M2" },
 ];
 
+// Mirror pairs: each case and its left-right reflection.
+export const MIRROR = { Aa: 'Ab', Ga: 'Gc', Gb: 'Gd', Ja: 'Jb', Na: 'Nb', Ra: 'Rb', Ua: 'Ub' };
+for (const [a, b] of Object.entries(MIRROR)) MIRROR[b] = a;
+
+// The answer for case `name`. With `merge` (setting "Merge mirrors") a case and its mirror are
+// one answer: named by their letter when they are its a and b (Aa, Ab → A); otherwise both
+// names (the G perms: Ga, Gc → Ga/Gc and Gb, Gd → Gb/Gd, as Ga and Gb are not mirrors).
+export function group(name, merge) {
+  if (!merge || !MIRROR[name]) return name;
+  const [a, b] = [name, MIRROR[name]].sort();
+  return a.slice(0, -1) === b.slice(0, -1) && a.endsWith('a') && b.endsWith('b') ? a.slice(0, -1) : `${a}/${b}`;
+}
+
+// The cases an answer stands for.
+export const members = (answer, merge) => PLL.filter((p) => group(p.name, merge) === answer);
+
 // The cube state that `alg` solves, then an AUF (U turns) and a whole-cube y rotation
 // so the same case shows different colours on the visible sides. `top` is the colour of
 // the top face; the others follow from it (cube.js:scheme).

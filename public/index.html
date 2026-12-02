@@ -57,6 +57,9 @@
       <label>Show timer
         <input type="checkbox" id="show-timer">
       </label>
+      <label>Merge mirrors (Aa = Ab, Ua = Ub, …; Ga = Gc, Gb = Gd)
+        <input type="checkbox" id="merge-mirrors">
+      </label>
       <label>Top colour
         <select id="top-colour"></select>
       </label>
@@ -67,7 +70,7 @@
           <button type="button" id="cases-none">Deselect all</button>
         </div>
         <div id="case-list" class="case-list"></div>
-        <p id="cases-hint" class="hint" hidden>Pick at least 2 cases — until then the previous selection is quizzed.</p>
+        <p id="cases-hint" class="hint" hidden>Pick at least 2 cases (with Merge mirrors, a case and its mirror count as one) — until then the previous selection is quizzed.</p>
       </fieldset>
       <table>
         <thead><tr><th>Case</th><th>Seen</th><th>Correct</th><th>Avg time</th></tr></thead>

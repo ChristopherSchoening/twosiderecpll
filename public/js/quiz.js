@@ -1,4 +1,4 @@
-import { PLL } from './pll.js';
+import { PLL, group } from './pll.js';
 import { COLOURS } from './cube.js';
 
 const rand = (n) => Math.floor(Math.random() * n);
@@ -51,15 +51,18 @@ function pick(items, weights) {
 // Choose the case to show and the answer buttons offered, both from `cases` (at least 2).
 // The target is drawn at random, weighted towards the cases the user struggles with, from
 // the cases that are due. When none is due the user is just practising, so any case may come.
-// `choices` = how many buttons (target included), capped by the number of cases; options
-// keep canonical order so button positions stay stable. `top` is the top colour, or
-// 'random' for a different one each question.
-export function newQuestion({ choices, last, cases = PLL, stats = {}, top = 'yellow', now = Date.now() }) {
+// The buttons are answers (pll.js:group): case names, or with `merge` one per case and its
+// mirror; `answer` is the target's. `choices` = how many buttons (answer included), capped
+// by the number of answers; options keep canonical order so button positions stay stable.
+// `top` is the top colour, or 'random' for a different one each question.
+export function newQuestion({ choices, last, cases = PLL, stats = {}, top = 'yellow', merge = false, now = Date.now() }) {
   const candidates = cases.filter((p) => p.name !== last);
   const due = candidates.filter((p) => (stats[p.name]?.due ?? 0) <= now);
   const pool = due.length ? due : candidates;
   const target = pick(pool, struggle(pool, stats));
-  const distractors = shuffle(cases.filter((p) => p !== target)).slice(0, Math.max(1, choices - 1));
-  const options = cases.filter((p) => p === target || distractors.includes(p));
-  return { target, options, auf: rand(4), yaw: rand(4), top: top === 'random' ? COLOURS[rand(6)] : top };
+  const answer = group(target.name, merge);
+  const answers = [...new Set(cases.map((p) => group(p.name, merge)))];
+  const distractors = shuffle(answers.filter((a) => a !== answer)).slice(0, Math.max(1, choices - 1));
+  const options = answers.filter((a) => a === answer || distractors.includes(a));
+  return { target, answer, options, auf: rand(4), yaw: rand(4), top: top === 'random' ? COLOURS[rand(6)] : top };
 }

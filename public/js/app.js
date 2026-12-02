@@ -1,9 +1,9 @@
-import { PLL, questionState, arrows } from './pll.js';
+import { PLL, questionState, arrows, group, members } from './pll.js';
 import { stickers, scheme, COLOURS } from './cube.js';
 import { renderCube, renderTopView } from './render.js';
 import { newQuestion, review } from './quiz.js';
 import { load, save } from './store.js';
-import { TREE, view, explain } from './tree.js';
+import { tree, view, explain } from './tree.js';
 
 const $ = (id) => document.getElementById(id);
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -35,7 +35,7 @@ function startClock() {
 
 function showQuestion() {
   const cases = PLL.filter((p) => data.cases.includes(p.name));
-  q = newQuestion({ choices: data.choices, last: q?.target.name, cases, stats: data.stats, top: data.top });
+  q = newQuestion({ choices: data.choices, last: q?.target.name, cases, stats: data.stats, top: data.top, merge: data.merge });
   answered = false;
   const state = questionState(q.target, q.auf, q.yaw, q.top);
   q.view = view(state, q.top);
@@ -52,12 +52,12 @@ function showQuestion() {
   startClock();
   if (data.mode === 'tree') {
     q.wrong = 0;
-    showNode(TREE);
+    showNode(tree(data.merge));
     return;
   }
-  $('choices').replaceChildren(...q.options.map((p) => {
-    const b = button(p.name, () => answer(p));
-    b.dataset.name = p.name;
+  $('choices').replaceChildren(...q.options.map((name) => {
+    const b = button(name, () => answer(name));
+    b.dataset.name = name;
     return b;
   }));
   setFeedback('Which PLL is this?');
@@ -70,6 +70,12 @@ function button(label, onClick) {
   return b;
 }
 
+// The answer, naming the exact case when the answer stands for a case and its mirror.
+function solution() {
+  const name = q.answer === q.target.name ? q.answer : `${q.answer} (${q.target.name})`;
+  return `${name} — ${q.target.alg}`;
+}
+
 function setFeedback(text, kind = '') {
   $('feedback').textContent = text;
   $('feedback').className = `feedback ${kind}`;
@@ -79,10 +85,9 @@ function setFeedback(text, kind = '') {
 function showNode(node) {
   if (typeof node === 'string') {
     const turns = q.wrong ? ` (${q.wrong} wrong turn${q.wrong > 1 ? 's' : ''})` : '';
-    const p = PLL.find((c) => c.name === node);
-    setFeedback(`✓ ${node}${turns} — ${p.alg}`, q.wrong ? '' : 'good');
+    setFeedback(`✓ ${solution()}${turns}`, q.wrong ? '' : 'good');
     $('choices').replaceChildren();
-    showTopView(p);
+    showTopView(q.target);
     $('next').hidden = false;
     $('next').focus();
     return;
@@ -122,9 +127,13 @@ function renderMap(node) {
       label.textContent = o.label;
       const name = document.createElement('b');
       name.textContent = o.next;
-      const alg = document.createElement('code');
-      alg.textContent = PLL.find((p) => p.name === o.next).alg;
-      li.append(label, ' → ', name, ' ', alg);
+      li.append(label, ' → ', name);
+      const cases = members(o.next, data.merge);
+      for (const p of cases) {
+        const alg = document.createElement('code');
+        alg.textContent = p.alg;
+        li.append(' ', ...(cases.length > 1 ? [`${p.name}: `] : []), alg);
+      }
     } else {
       const d = document.createElement('details');
       const s = document.createElement('summary');
@@ -142,7 +151,7 @@ function answer(picked) {
   if (answered) return;
   answered = true;
   clearInterval(ticker);
-  const ok = picked === q.target;
+  const ok = picked === q.answer;
   const ms = performance.now() - shownAt;
   showClock(ms);
 
@@ -160,16 +169,16 @@ function answer(picked) {
 
   for (const b of $('choices').children) {
     b.disabled = true;
-    if (b.dataset.name === q.target.name) b.classList.add('good');
-    else if (b.dataset.name === picked?.name) b.classList.add('bad');
+    if (b.dataset.name === q.answer) b.classList.add('good');
+    else if (b.dataset.name === picked) b.classList.add('bad');
   }
   const fb = $('feedback');
   fb.className = `feedback ${ok ? 'good' : 'bad'}`;
-  fb.textContent = `${ok ? '✓' : '✗ It was'} ${q.target.name} — ${q.target.alg}`;
+  fb.textContent = `${ok ? '✓' : '✗ It was'} ${solution()}`;
   showTopView(q.target);
   $('explain').replaceChildren(
-    ...explanation(`Why it's ${q.target.name}:`, q.target.name),
-    ...(ok ? [] : explanation(`Why not ${picked.name}:`, picked.name)),
+    ...explanation(`Why it's ${q.answer}:`, q.answer),
+    ...(ok ? [] : explanation(`Why not ${picked}:`, picked)),
   );
   $('next').hidden = false;
   $('next').focus();
@@ -188,7 +197,7 @@ function explanation(title, name) {
   const h = document.createElement('p');
   h.textContent = title;
   const ul = document.createElement('ul');
-  for (const s of explain(q.view, name)) {
+  for (const s of explain(q.view, name, data.merge)) {
     const li = document.createElement('li');
     li.className = { true: 'ok', false: 'no', null: 'later' }[s.holds];
     const mark = { true: '✓', false: '✗', null: '·' }[s.holds];
@@ -217,6 +226,7 @@ $('menu-btn').addEventListener('click', () => {
   $('choice-count').value = String(data.choices);
   $('top-colour').value = data.top;
   $('show-timer').checked = data.timer;
+  $('merge-mirrors').checked = data.merge;
   clearInterval(ticker); // time spent in the menu isn't answer time (see the close handler)
   setCases(data.cases);
   $('menu').showModal();
@@ -244,6 +254,13 @@ $('show-timer').addEventListener('change', (e) => {
   save(data);
   showQuestion();
 });
+$('merge-mirrors').addEventListener('change', (e) => {
+  data.merge = e.target.checked;
+  save(data);
+  renderTree();
+  casesChanged();
+  showQuestion();
+});
 // Closing the menu on an unanswered question starts it afresh, so the time restarts.
 $('menu').addEventListener('close', () => {
   if (!answered && data.mode === 'quiz') showQuestion();
@@ -257,8 +274,9 @@ $('top-colour').addEventListener('change', (e) => {
   save(data);
   showQuestion();
 });
-// Quizzed cases: the checkboxes are saved whenever at least 2 are ticked; below that the
-// hint shows and the saved selection stays in use (and is restored on the next open).
+// Quizzed cases: the checkboxes are saved whenever they give at least 2 answers (with "Merge
+// mirrors", a case and its mirror are one); below that the hint shows and the saved
+// selection stays in use (and is restored on the next open).
 const caseBoxes = PLL.map((p) => {
   const box = Object.assign(document.createElement('input'), { type: 'checkbox', value: p.name });
   const label = document.createElement('label');
@@ -272,8 +290,9 @@ function setCases(names) {
 }
 function casesChanged() {
   const names = caseBoxes.filter((b) => b.checked).map((b) => b.value);
-  $('cases-hint').hidden = names.length >= 2;
-  if (names.length < 2 || names.join() === data.cases.join()) return;
+  const enough = new Set(names.map((n) => group(n, data.merge))).size >= 2;
+  $('cases-hint').hidden = enough;
+  if (!enough || names.join() === data.cases.join()) return;
   data.cases = names;
   save(data);
   showQuestion();
@@ -288,7 +307,12 @@ $('reset').addEventListener('click', () => {
   renderStats();
 });
 
-$('map-root').append(renderMap(TREE));
+function renderTree() {
+  mapItems.clear();
+  $('map-root').replaceChildren(renderMap(tree(data.merge)));
+  $('expand-all').textContent = 'Expand all';
+}
+renderTree();
 $('expand-all').addEventListener('click', () => {
   const all = document.querySelectorAll('#map-root details');
   const open = [...all].some((d) => !d.open);
