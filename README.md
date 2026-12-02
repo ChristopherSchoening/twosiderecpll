@@ -25,7 +25,8 @@ transforms from a small sticker-level cube simulator.
 **Decision tree mode** (the switch at the top: *Pick the case* / *Decision tree*) is for learning how to recognise each case. You answer
 questions about what you see (headlights, bars, opposite colours, …) one step at a time.
 Switching to it keeps the cube on screen, so it also helps you identify a quiz case you're
-stuck on; switching back to *Pick the case* starts a new question.
+stuck on (an unanswered quiz question then counts as wrong, like **Skip**); switching back to
+*Pick the case* starts a new question.
 A wrong answer turns red and you try again. The steps you got right are listed above the
 current question. The last step names the case and shows its algorithm. This mode doesn't
 change the stats. Below the cube, **The whole decision tree** opens the full tree for

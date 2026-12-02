@@ -157,12 +157,10 @@ function renderMap(node) {
   return frag;
 }
 
-// `picked` is the chosen answer, or null for a skip (counts as wrong).
-function answer(picked) {
-  if (answered) return;
+// Closes the open quiz question and records the answer in the stats and the session score.
+function record(ok) {
   answered = true;
   clearInterval(ticker);
-  const ok = picked === q.answer;
   const ms = performance.now() - shownAt;
   showClock(ms);
 
@@ -177,6 +175,13 @@ function answer(picked) {
   session.right += ok;
   session.streak = ok ? session.streak + 1 : 0;
   $('score').textContent = `${session.right}/${session.total} · streak ${session.streak}`;
+}
+
+// `picked` is the chosen answer, or null for a skip (counts as wrong).
+function answer(picked) {
+  if (answered) return;
+  const ok = picked === q.answer;
+  record(ok);
 
   for (const b of $('choices').children) {
     b.disabled = true;
@@ -251,10 +256,12 @@ $('theme-btn').addEventListener('click', () => {
   save(data);
   applyTheme();
 });
-// The decision tree works on the case on screen, to help identify it; the quiz starts a new
-// one (the current one may have been walked in the tree).
+// The decision tree works on the case on screen, to help identify it; using it on an open
+// quiz question counts as a wrong answer. The quiz starts a new one (the current one may have
+// been walked in the tree).
 for (const b of document.querySelectorAll('[data-mode]')) {
   b.addEventListener('click', () => {
+    if (data.mode === 'quiz' && b.dataset.mode === 'tree' && !answered) record(false);
     data.mode = b.dataset.mode;
     save(data);
     if (data.mode === 'tree') present();
