@@ -299,3 +299,5 @@ $('expand-all').addEventListener('click', () => {
 
 applyTheme();
 showQuestion();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
