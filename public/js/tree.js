@@ -265,6 +265,9 @@ const CORNERS = {
 // names one of nine patterns, looked for in order of precedence (bar of 3, headlights, bars
 // of 2, bookends); the second finds the case within it. The guide doesn't tell a case from
 // its mirror, so without "Merge mirrors" a last question does (merged() drops it).
+// Each pattern and rule also carries the guide's picture of it, for the recognition guide
+// (guide.js): `strip`, the six stickers from left to right as g o b r (green orange blue red,
+// seen with yellow on top) or . for "doesn't matter".
 
 // A question whose options are checked in order: the first that fits applies, as in the guide.
 const FIRST = '(the first that fits, top to bottom)';
@@ -302,6 +305,7 @@ const bar3 = {
   options: [
     {
       label: 'Headlights',
+      strip: 'gggo.o',
       when: (v) => lights(v, other(bar3Side(v))),
       next: side('Which side is the bar of 3 on?', full, (P, m) => yesNo(
         'Is the sticker between the headlights the opposite colour of them?',
@@ -312,6 +316,7 @@ const bar3 = {
     },
     {
       label: 'A bar of 2',
+      strip: 'gggoo.',
       when: (v) => bar(v, other(bar3Side(v))),
       next: side('Which side is the bar of 3 on?', full, (P, m) => yesNo(
         'Is the bar of 2 at the front corner, next to the bar of 3?',
@@ -320,22 +325,24 @@ const bar3 = {
         m('Jb'),
       )),
     },
-    { label: 'Neither (4 colours in all)', when: (v) => colours(v) === 4, next: 'F' },
+    { label: 'Neither (4 colours in all)', strip: 'gggorb', when: (v) => colours(v) === 4, next: 'F' },
   ],
 };
 
 const doubleLights = {
   q: 'What are the two middle stickers?',
   options: [
-    { label: "Each the colour of the other side's headlights (2 colours in all)", when: (v) => colours(v) === 2, next: 'Z' },
+    { label: "Each the colour of the other side's headlights (2 colours in all)", strip: 'gogogo', when: (v) => colours(v) === 2, next: 'Z' },
     {
       label: 'Adjacent colours to their headlights, 4 colours in all',
+      strip: 'grgobo',
       when: (v) => colours(v) === 4 && enclosesAdj(v, LEFT) && enclosesAdj(v, RIGHT),
       next: 'Z',
     },
-    { label: 'The opposite colours of their headlights', when: (v) => enclosesOpp(v, LEFT) && enclosesOpp(v, RIGHT), next: 'H' },
+    { label: 'The opposite colours of their headlights', strip: 'gbgoro', when: (v) => enclosesOpp(v, LEFT) && enclosesOpp(v, RIGHT), next: 'H' },
     {
       label: "One is the colour of the other side's headlights, 3 colours in all",
+      strip: 'g.gogo',
       when: (v) => colours(v) === 3,
       next: side(
         "Which side's middle sticker has the colour of the other side's headlights?",
@@ -349,18 +356,19 @@ const doubleLights = {
 const lightsBar = {
   q: 'Where is the bar of 2, and how many colours are there?',
   options: [
-    ['At the front corner, 3 colours', barFront, 3, 'T'],
-    ['At the front corner, 4 colours', barFront, 4, byLights('Ra')],
-    ['At the outer corner, 3 colours', barOuter, 3, byLights('Aa')],
-    ['At the outer corner, 4 colours', barOuter, 4, byLights('Ga')],
-  ].map(([label, at, n, next]) => ({ label, when: (v) => at(v, other(lightsSide(v))) && colours(v) === n, next })),
+    ['At the front corner, 3 colours', 'gbgoob', barFront, 3, 'T'],
+    ['At the front corner, 4 colours', 'grgoob', barFront, 4, byLights('Ra')],
+    ['At the outer corner, 3 colours', 'gogobb', barOuter, 3, byLights('Aa')],
+    ['At the outer corner, 4 colours', 'grgobb', barOuter, 4, byLights('Ga')],
+  ].map(([label, strip, at, n, next]) => ({ label, strip, when: (v) => at(v, other(lightsSide(v))) && colours(v) === n, next })),
 };
 
 const loneLights = firstFit(`What about the headlights? ${FIRST}`, [
-  { label: 'They start a checkerboard of 5 stickers', when: (v) => checker(v, 5), next: byLights('Rb') },
-  { label: 'They start a checkerboard of 4 stickers', when: (v) => checker(v, 4), next: byLights('Gc') },
+  { label: 'They start a checkerboard of 5 stickers', strip: 'gogog.', when: (v) => checker(v, 5), next: byLights('Rb') },
+  { label: 'They start a checkerboard of 4 stickers', strip: 'gogo..', when: (v) => checker(v, 4), next: byLights('Gc') },
   {
     label: 'They enclose their opposite colour',
+    strip: 'gbg...',
     when: (v) => enclosesOpp(v, lightsSide(v)),
     next: byLights((P, m) => yesNo(
       "Does the other side's middle sticker match the headlights?",
@@ -369,7 +377,7 @@ const loneLights = firstFit(`What about the headlights? ${FIRST}`, [
       m('Gb'),
     )),
   },
-  { label: 'They enclose an adjacent colour', when: (v) => enclosesAdj(v, lightsSide(v)), next: byLights('Ab') },
+  { label: 'They enclose an adjacent colour', strip: 'grg...', when: (v) => enclosesAdj(v, lightsSide(v)), next: byLights('Ab') },
 ]);
 
 const bothFront = (v) => barFront(v, LEFT) && barFront(v, RIGHT);
@@ -378,20 +386,23 @@ const outerBarSide = "Which side's bar is at the outer corner?";
 const doubleBar = {
   q: 'Where are the bars?',
   options: [
-    { label: 'Both at the outer corners', when: (v) => barOuter(v, LEFT) && barOuter(v, RIGHT), next: 'Y' },
+    { label: 'Both at the outer corners', strip: 'gg..oo', when: (v) => barOuter(v, LEFT) && barOuter(v, RIGHT), next: 'Y' },
     {
       label: 'Both at the front corner, with bookends',
+      strip: 'bggoob',
       when: (v) => bothFront(v) && bookends(v),
       next: side('Which bar is the opposite colour of the bookends?', (v, P) => opp(v[P.mid], v[0]), 'Ab'),
     },
-    { label: 'Both at the front corner, no bookends', when: (v) => bothFront(v) && !bookends(v), next: 'V' },
+    { label: 'Both at the front corner, no bookends', strip: 'bggoor', when: (v) => bothFront(v) && !bookends(v), next: 'V' },
     {
       label: 'One at the front corner, one at an outer corner, with bookends',
+      strip: 'gg.rrg',
       when: (v) => oneFront(v) && bookends(v),
       next: side(outerBarSide, barOuter, 'Ja'),
     },
     {
       label: 'One at the front corner, one at an outer corner, no bookends',
+      strip: 'gg.rro',
       when: (v) => oneFront(v) && !bookends(v),
       next: side(outerBarSide, barOuter, 'Nb'),
     },
@@ -399,20 +410,23 @@ const doubleBar = {
 };
 
 const outsideBar = firstFit(`What else? ${FIRST}`, [
-  { label: 'No bookends', when: (v) => !bookends(v), next: 'V' },
+  { label: 'No bookends', strip: 'gg...o', when: (v) => !bookends(v), next: 'V' },
   {
     label: "A colour adjacent to the bar's appears twice",
+    strip: 'ggo.og',
     when: (v) => v.some((c) => adj(c, barColour(v)) && count(v, c) === 2),
     next: byBar('Ra'),
   },
-  { label: "The bar's opposite colour appears twice", when: (v) => count(v, OPPOSITE[barColour(v)]) === 2, next: byBar('Gd') },
+  { label: "The bar's opposite colour appears twice", strip: 'ggb.bg', when: (v) => count(v, OPPOSITE[barColour(v)]) === 2, next: byBar('Gd') },
   {
     label: 'The sticker next to the bar is an adjacent colour, 4 colours in all',
+    strip: 'ggo..g',
     when: (v) => adj(v[barSide(v).front], barColour(v)) && colours(v) === 4,
     next: 'T',
   },
   {
     label: 'The sticker next to the bar is its opposite colour, 4 colours in all',
+    strip: 'ggb..g',
     when: (v) => opp(v[barSide(v).front], barColour(v)) && colours(v) === 4,
     next: byBar('Aa'),
   },
@@ -421,23 +435,25 @@ const outsideBar = firstFit(`What else? ${FIRST}`, [
 const insideBar = {
   q: 'Bookends?',
   options: [
-    { label: "Yes, a colour adjacent to the bar's", when: (v) => bookends(v) && adj(v[0], barColour(v)), next: byBar('Ga') },
-    { label: "Yes, the bar's opposite colour", when: (v) => bookends(v) && opp(v[0], barColour(v)), next: byBar('Gb') },
-    { label: 'No', when: (v) => !bookends(v), next: 'Y' },
+    { label: "Yes, a colour adjacent to the bar's", strip: 'rgg..r', when: (v) => bookends(v) && adj(v[0], barColour(v)), next: byBar('Ga') },
+    { label: "Yes, the bar's opposite colour", strip: 'bgg..b', when: (v) => bookends(v) && opp(v[0], barColour(v)), next: byBar('Gb') },
+    { label: 'No', strip: 'bgg..r', when: (v) => !bookends(v), next: 'Y' },
   ],
 };
 
 const twiceSide = "Which side's middle sticker has the colour that appears twice?";
 const twiceMid = (v, s) => count(v, v[s.mid]) === 2;
 const bookendsNoBar = firstFit(`What's between the bookends? ${FIRST}`, [
-  { label: 'A checkerboard of 4 stickers', when: (v) => checker(v, 4), next: 'F' },
+  { label: 'A checkerboard of 4 stickers', strip: 'grbrbg', when: (v) => checker(v, 4), next: 'F' },
   {
     label: "A colour adjacent to the bookends' colour, twice",
+    strip: 'gr.r.g',
     when: (v) => v.some((c) => adj(c, v[0]) && count(v, c) === 2),
     next: side(twiceSide, twiceMid, 'Ra'),
   },
   {
     label: "The bookends' opposite colour, twice",
+    strip: 'gb.b.g',
     when: (v) => count(v, OPPOSITE[v[0]]) === 2,
     next: side(twiceSide, twiceMid, 'Gc'),
   },
@@ -449,30 +465,32 @@ const checkerOppMiddle = (v) => [0, 1].some((i) => v[i] === v[i + 4] && v[i + 1]
 const noBookends = {
   q: 'Which of these do you see?',
   options: [
-    { label: 'A checkerboard of the 4 inner stickers', when: (v) => checker(v, 4), next: 'V' },
-    { label: 'The far left pair of stickers repeats at the far right', when: (v) => v[0] === v[4] && v[1] === v[5], next: 'Y' },
-    { label: 'A checkerboard of 5 stickers, except the middle one is the opposite colour', when: checkerOppMiddle, next: 'E' },
+    { label: 'A checkerboard of the 4 inner stickers', strip: 'grbrbo', when: (v) => checker(v, 4), next: 'V' },
+    { label: 'The far left pair of stickers repeats at the far right', strip: 'go..go', when: (v) => v[0] === v[4] && v[1] === v[5], next: 'Y' },
+    { label: 'A checkerboard of 5 stickers, except the middle one is the opposite colour', strip: 'grbrgo', when: checkerOppMiddle, next: 'E' },
   ],
 };
 
 const PATTERNS = firstFit(`What do you see? ${FIRST}`, [
-  { label: 'A bar of 3: a whole side one colour', when: (v) => full(v, LEFT) || full(v, RIGHT), next: bar3 },
+  { label: 'A bar of 3: a whole side one colour', strip: 'ggg...', when: (v) => full(v, LEFT) || full(v, RIGHT), next: bar3 },
   {
     label: 'Headlights on both sides: both corners of a side the same colour',
+    strip: 'g.go.o',
     when: (v) => lights(v, LEFT) && lights(v, RIGHT),
     next: doubleLights,
   },
   {
     label: 'Headlights on one side, a bar of 2 (two neighbouring stickers of one colour) on the other',
+    strip: 'g.goo.',
     when: (v) => [LEFT, RIGHT].some((s) => lights(v, s) && bar(v, other(s))),
     next: lightsBar,
   },
-  { label: 'Headlights on one side, no bar', when: (v) => lights(v, LEFT) || lights(v, RIGHT), next: loneLights },
-  { label: 'Two bars of 2', when: (v) => bar(v, LEFT) && bar(v, RIGHT), next: doubleBar },
-  { label: 'One bar of 2, at an outer corner', when: (v) => barOuter(v, LEFT) || barOuter(v, RIGHT), next: outsideBar },
-  { label: 'One bar of 2, at the front corner', when: (v) => barFront(v, LEFT) || barFront(v, RIGHT), next: insideBar },
-  { label: 'Bookends: the far left and far right stickers match', when: bookends, next: bookendsNoBar },
-  { label: 'None of these', when: () => true, next: noBookends },
+  { label: 'Headlights on one side, no bar', strip: 'g.g...', when: (v) => lights(v, LEFT) || lights(v, RIGHT), next: loneLights },
+  { label: 'Two bars of 2', strip: 'gg.rr.', when: (v) => bar(v, LEFT) && bar(v, RIGHT), next: doubleBar },
+  { label: 'One bar of 2, at an outer corner', strip: 'gg....', when: (v) => barOuter(v, LEFT) || barOuter(v, RIGHT), next: outsideBar },
+  { label: 'One bar of 2, at the front corner', strip: '.gg...', when: (v) => barFront(v, LEFT) || barFront(v, RIGHT), next: insideBar },
+  { label: 'Bookends: the far left and far right stickers match', strip: 'g....g', when: bookends, next: bookendsNoBar },
+  { label: 'None of these', strip: 'g....o', when: () => true, next: noBookends },
 ]);
 
 // The same tree when a case and its mirror are one answer (setting "Merge mirrors"): leaves

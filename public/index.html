@@ -43,6 +43,7 @@
       <button type="button" id="expand-all">Expand all</button>
       <div id="map-root"></div>
     </details>
+    <button type="button" id="guide-btn" class="guide-link">Recognition guide</button>
   </main>
 
   <dialog id="menu">
@@ -87,6 +88,34 @@
         <button type="button" id="reset">Reset stats</button>
         <button>Close</button>
       </div>
+    </form>
+  </dialog>
+
+  <dialog id="guide">
+    <form method="dialog">
+      <div class="top">
+        <h2>Recognition guide</h2>
+        <button>Close</button>
+      </div>
+      <p>The pattern-first decision tree on one page, after
+        <a href="https://cubing.pt/wp-content/uploads/2017/03/pll2side-20140531.pdf" target="_blank" rel="noopener">Mark49152's two-sided PLL recognition guide</a>
+        as laid out in
+        <a href="https://kianoladive.github.io/pll-recognition/" target="_blank" rel="noopener">KianOladive's PLL Recognition Trainer</a>.</p>
+      <ol>
+        <li>Find the first of the nine patterns that fits, looking for a bar of 3, then headlights, then bars of 2, then bookends.</li>
+        <li>In that pattern's card, the first rule that fits names the case. A case and its mirror share a rule: A stands for Aa or Ab, Ga/Gc for Ga or Gc, and so on.</li>
+      </ol>
+      <dl class="terms">
+        <dt>Bar of 3</dt><dd>a whole side one colour</dd>
+        <dt>Headlights</dt><dd>both corners of a side the same colour</dd>
+        <dt>Bar of 2</dt><dd>two neighbouring stickers of one colour</dd>
+        <dt>Front corner</dt><dd>the corner both sides share; the far ones are outer corners</dd>
+        <dt>Bookends</dt><dd>the far left and far right stickers match</dd>
+        <dt>Checkerboard</dt><dd>two colours alternating along the row</dd>
+        <dt>Opposite colours</dt><dd>white/yellow, red/orange, green/blue; any other two different colours are adjacent</dd>
+      </dl>
+      <p class="note">Each strip shows the six stickers you see, left side then right side; an empty one doesn't matter. Its colours are just an example (with yellow on top): the rules only compare colours, so any colour can be in front. Each rule ends with its case and a cube that fits it.</p>
+      <div id="guide-body"></div>
     </form>
   </dialog>
 

@@ -4,6 +4,7 @@ import { renderCube, renderTopView } from './render.js';
 import { newQuestion, review } from './quiz.js';
 import { load, save } from './store.js';
 import { tree, view, explain } from './tree.js';
+import { renderGuide } from './guide.js';
 
 const $ = (id) => document.getElementById(id);
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -251,6 +252,11 @@ $('menu-btn').addEventListener('click', () => {
   setCases(data.cases);
   $('menu').showModal();
 });
+$('guide-btn').addEventListener('click', () => {
+  if (!$('guide-body').childElementCount) renderGuide($('guide-body'));
+  clearInterval(ticker); // like the menu (see the close handler)
+  $('guide').showModal();
+});
 $('theme-btn').addEventListener('click', () => {
   const dark = data.theme ? data.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   data.theme = dark ? 'light' : 'dark';
@@ -306,10 +312,13 @@ $('merge-mirrors').addEventListener('change', (e) => {
   renderStats();
   showQuestion();
 });
-// Closing the menu on an unanswered question starts it afresh, so the time restarts.
-$('menu').addEventListener('close', () => {
-  if (!answered && data.mode === 'quiz') showQuestion();
-});
+// Closing the menu or the guide on an unanswered quiz question starts a new one, so the time
+// restarts and the guide can't be used to look the case up.
+for (const id of ['menu', 'guide']) {
+  $(id).addEventListener('close', () => {
+    if (!answered && data.mode === 'quiz') showQuestion();
+  });
+}
 $('top-colour').replaceChildren(...[...COLOURS, 'random'].map((c) => Object.assign(document.createElement('option'), {
   value: c,
   textContent: c === 'random' ? 'Random' : `${cap(c)} (${scheme(c).D} bottom)`,

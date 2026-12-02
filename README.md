@@ -59,6 +59,13 @@ colours are any other two different ones. Turned off, the tree starts from the c
 instead (headlights, then corners of opposite colours) and takes up to five questions.
 The answers and stats don't depend on the tree.
 
+**Recognition guide** (at the bottom of the page, in both modes) lays the pattern-first tree
+out on one page, in the style of
+[KianOladive's PLL Recognition Trainer](https://kianoladive.github.io/pll-recognition/):
+the terms, then a card per pattern with a row per rule. Patterns and rules are drawn as a
+strip of the six stickers you see, and every rule shows its case on a cube that fits it.
+Closing the guide on an unanswered quiz question starts a new one.
+
 **Gray first two layers** (off by default) draws everything below the top layer gray, so
 only the last layer shows colours.
 
@@ -92,7 +99,8 @@ Layout:
 | `public/js/cube.js` | cube simulator: moves, slices, rotations, colour scheme |
 | `public/js/pll.js` | the 21 cases as algorithms + question state generation |
 | `public/js/quiz.js` | picks the case and which answer buttons to offer |
-| `public/js/tree.js` | the two recognition decision trees (pattern-first, corner-first), as questions with predicates on the visible stickers |
+| `public/js/tree.js` | the two recognition decision trees (pattern-first, corner-first), as questions with predicates on the visible stickers; the pattern-first one also carries the guide's sticker strips |
+| `public/js/guide.js` | the recognition guide: the pattern-first tree as cards, with an example cube found for every rule |
 | `public/js/render.js` | draws stickers as CSS 3D elements |
 | `public/js/store.js` | `localStorage` persistence |
 | `public/js/app.js` | UI wiring |

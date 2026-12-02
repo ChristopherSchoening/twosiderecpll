@@ -12,6 +12,7 @@ const SHELL = [
   'icons/icon-512.png',
   'js/app.js',
   'js/cube.js',
+  'js/guide.js',
   'js/pll.js',
   'js/quiz.js',
   'js/render.js',
