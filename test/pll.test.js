@@ -65,3 +65,14 @@ test('newQuestion offers the answer exactly once, never repeats last', () => {
     assert.equal(q.options.length, choices);
   }
 });
+
+test('newQuestion draws target and options only from the chosen cases, capped by their number', () => {
+  const cases = PLL.filter((p) => ['Aa', 'T', 'Z'].includes(p.name));
+  for (let i = 0; i < 50; i++) {
+    const q = newQuestion({ choices: 6, last: 'T', cases });
+    assert.notEqual(q.target.name, 'T');
+    assert.deepEqual(q.options, cases);
+  }
+  const pair = PLL.filter((p) => ['H', 'Ua'].includes(p.name));
+  assert.equal(newQuestion({ choices: 4, last: 'H', cases: pair }).target.name, 'Ua');
+});

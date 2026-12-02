@@ -128,3 +128,9 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 th, td { text-align: right; padding: 3px 6px; }
 th:first-child, td:first-child { text-align: left; }
 dialog .row { display: flex; justify-content: space-between; margin-top: 12px; }
+.cases { border: 1px solid var(--line); border-radius: 10px; margin: 0 0 12px; padding: 4px 10px 10px; }
+.cases .row { margin: 0 0 8px; gap: 8px; }
+.cases .row button { flex: 1; min-height: 40px; }
+.case-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 2px 8px; }
+dialog .case-list label { justify-content: flex-start; gap: 6px; margin: 0; min-height: 32px; }
+.hint { color: var(--bad); font-size: 0.85rem; margin: 8px 0 0; }

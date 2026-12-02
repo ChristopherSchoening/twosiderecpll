@@ -1,7 +1,9 @@
+import { PLL } from './pll.js';
+
 // Everything lives in localStorage on this device.
 const KEY = 'twosidepll.v1';
 
-const defaults = () => ({ theme: null, mode: 'quiz', choices: 6, stats: {} });
+const defaults = () => ({ theme: null, mode: 'quiz', choices: 6, cases: PLL.map((p) => p.name), stats: {} });
 
 export function load() {
   try {

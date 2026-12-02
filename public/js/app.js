@@ -17,7 +17,8 @@ function applyTheme() {
 }
 
 function showQuestion() {
-  q = newQuestion({ choices: data.choices, last: q?.target.name });
+  const cases = PLL.filter((p) => data.cases.includes(p.name));
+  q = newQuestion({ choices: data.choices, last: q?.target.name, cases });
   answered = false;
   const state = questionState(q.target, q.auf, q.yaw);
   q.view = view(state);
@@ -183,6 +184,7 @@ $('next').addEventListener('click', showQuestion);
 $('menu-btn').addEventListener('click', () => {
   renderStats();
   $('choice-count').value = String(data.choices);
+  setCases(data.cases);
   $('menu').showModal();
 });
 $('theme-btn').addEventListener('click', () => {
@@ -203,6 +205,30 @@ $('choice-count').addEventListener('change', (e) => {
   save(data);
   showQuestion();
 });
+// Quizzed cases: the checkboxes are saved whenever at least 2 are ticked; below that the
+// hint shows and the saved selection stays in use (and is restored on the next open).
+const caseBoxes = PLL.map((p) => {
+  const box = Object.assign(document.createElement('input'), { type: 'checkbox', value: p.name });
+  const label = document.createElement('label');
+  label.append(box, p.name);
+  $('case-list').append(label);
+  return box;
+});
+function setCases(names) {
+  for (const box of caseBoxes) box.checked = names.includes(box.value);
+  casesChanged();
+}
+function casesChanged() {
+  const names = caseBoxes.filter((b) => b.checked).map((b) => b.value);
+  $('cases-hint').hidden = names.length >= 2;
+  if (names.length < 2 || names.join() === data.cases.join()) return;
+  data.cases = names;
+  save(data);
+  showQuestion();
+}
+$('case-list').addEventListener('change', casesChanged);
+$('cases-all').addEventListener('click', () => setCases(PLL.map((p) => p.name)));
+$('cases-none').addEventListener('click', () => setCases([]));
 $('reset').addEventListener('click', () => {
   if (!confirm('Delete all saved statistics on this device?')) return;
   data.stats = {};

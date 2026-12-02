@@ -44,9 +44,18 @@
           <option value="4">4</option>
           <option value="6">6</option>
           <option value="9">9</option>
-          <option value="21">All 21</option>
+          <option value="21">All</option>
         </select>
       </label>
+      <fieldset class="cases">
+        <legend>Quizzed cases</legend>
+        <div class="row">
+          <button type="button" id="cases-all">Select all</button>
+          <button type="button" id="cases-none">Deselect all</button>
+        </div>
+        <div id="case-list" class="case-list"></div>
+        <p id="cases-hint" class="hint" hidden>Pick at least 2 cases — until then the previous selection is quizzed.</p>
+      </fieldset>
       <table>
         <thead><tr><th>Case</th><th>Seen</th><th>Correct</th><th>Avg time</th></tr></thead>
         <tbody id="stats"></tbody>
