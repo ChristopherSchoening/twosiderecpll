@@ -83,18 +83,3 @@ the right case. The test also checks that every branch is reached by some case.
 `.github/workflows/pages.yml` runs the tests and publishes `public/` on every push to `main`.
 One-time setup: in the repository go to **Settings → Pages → Build and deployment → Source**
 and select **GitHub Actions**.
-
-## Ideas for later
-
-- **Weak-spot training:** weight `newQuestion` by per-case accuracy and speed (data is
-  already stored per case), and keep confusion counts (which wrong case you picked) to
-  offer lookalike distractors, e.g. Ja/Jb, Ga–Gd, Ua/Ub, Na/Nb, Ra/Rb.
-- **Configurable colours:** choose bottom/top colour, or random per question (the
-  simulator already takes a colour scheme).
-- **Case pool:** tick which cases are in play (e.g. only learned ones, or one group).
-- **Time pressure:** optional timer / target time, spaced-repetition style scheduling.
-- **View options:** drag to rotate the cube, show the other two sides, mirrored view.
-- **Learning aids:** small top-down case diagrams on the buttons, algorithm browser.
-- **Stats:** history over time, export/import of the local data, per-session summaries.
-- **PWA:** manifest and service worker for offline use and installing on a phone.
-- **Keyboard shortcuts** for answers on desktop.
