@@ -254,11 +254,19 @@ $('show-timer').addEventListener('change', (e) => {
   save(data);
   showQuestion();
 });
+// Merging changes what counts as an answer, so the stats and the quizzed cases start afresh.
 $('merge-mirrors').addEventListener('change', (e) => {
+  if (!confirm('Changing this resets your statistics and case selection. Continue?')) {
+    e.target.checked = data.merge;
+    return;
+  }
   data.merge = e.target.checked;
+  data.stats = {};
+  data.cases = PLL.map((p) => p.name);
   save(data);
   renderTree();
-  casesChanged();
+  setCases(data.cases);
+  renderStats();
   showQuestion();
 });
 // Closing the menu on an unanswered question starts it afresh, so the time restarts.
