@@ -36,10 +36,15 @@ function startClock() {
 function showQuestion() {
   const cases = PLL.filter((p) => data.cases.includes(p.name));
   q = newQuestion({ choices: data.choices, last: q?.target.name, cases, stats: data.stats, top: data.top, merge: data.merge });
-  answered = false;
   q.state = questionState(q.target, q.auf, q.yaw, q.top);
   q.view = view(q.state, q.top);
   drawCube();
+  present();
+}
+
+// Starts the current case afresh in the current mode.
+function present() {
+  answered = false;
   $('next').hidden = true;
   $('skip').hidden = data.mode !== 'quiz';
   $('path').replaceChildren();
@@ -246,11 +251,14 @@ $('theme-btn').addEventListener('click', () => {
   save(data);
   applyTheme();
 });
+// The decision tree works on the case on screen, to help identify it; the quiz starts a new
+// one (the current one may have been walked in the tree).
 for (const b of document.querySelectorAll('[data-mode]')) {
   b.addEventListener('click', () => {
     data.mode = b.dataset.mode;
     save(data);
-    showQuestion();
+    if (data.mode === 'tree') present();
+    else showQuestion();
   });
 }
 $('choice-count').addEventListener('change', (e) => {
