@@ -97,6 +97,13 @@ button.icon { min-height: 40px; min-width: 40px; padding: 0; }
 
 .next { display: block; width: 100%; margin-top: 12px; }
 
+.explain { font-size: 0.85rem; }
+.explain p { margin: 12px 0 2px; font-weight: 600; }
+.explain ul { list-style: none; margin: 0; padding: 0; }
+.explain li { margin: 2px 0; }
+.explain li.no { color: var(--bad); font-weight: 600; }
+.explain li.later { opacity: 0.55; }
+
 /* --- decision tree mode --- */
 .choices.tree { grid-template-columns: 1fr; }
 .choices.tree button { font-weight: 500; text-align: left; padding: 8px 12px; }

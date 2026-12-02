@@ -3,7 +3,7 @@ import { stickers } from './cube.js';
 import { renderCube } from './render.js';
 import { newQuestion } from './quiz.js';
 import { load, save } from './store.js';
-import { TREE, view } from './tree.js';
+import { TREE, view, explain } from './tree.js';
 
 const $ = (id) => document.getElementById(id);
 const data = load();
@@ -11,27 +11,26 @@ const session = { right: 0, total: 0, streak: 0 };
 let q = null;
 let answered = false;
 let shownAt = 0;
-let timer = 0;
 
 function applyTheme() {
   document.documentElement.style.colorScheme = data.theme ?? '';
 }
 
 function showQuestion() {
-  clearTimeout(timer);
   q = newQuestion({ choices: data.choices, last: q?.target.name });
   answered = false;
   const state = questionState(q.target, q.auf, q.yaw);
+  q.view = view(state);
   renderCube($('cube'), stickers(state));
   $('next').hidden = true;
   $('path').replaceChildren();
+  $('explain').replaceChildren();
   $('map').hidden = data.mode !== 'tree';
   for (const li of document.querySelectorAll('#map .on')) li.classList.remove('on');
   $('score').hidden = data.mode === 'tree';
   for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === data.mode);
   $('choices').classList.toggle('tree', data.mode === 'tree');
   if (data.mode === 'tree') {
-    q.view = view(state);
     q.wrong = 0;
     showNode(TREE);
     return;
@@ -142,13 +141,29 @@ function answer(picked) {
   }
   const fb = $('feedback');
   fb.className = `feedback ${ok ? 'good' : 'bad'}`;
-  fb.textContent = ok ? `✓ ${q.target.name}` : `✗ It was ${q.target.name} — ${q.target.alg}`;
-  if (ok) {
-    timer = setTimeout(showQuestion, 700);
-  } else {
-    $('next').hidden = false;
-    $('next').focus();
+  fb.textContent = `${ok ? '✓' : `✗ It was`} ${q.target.name} — ${q.target.alg}`;
+  $('explain').replaceChildren(
+    ...explanation(`Why it's ${q.target.name}:`, q.target.name),
+    ...(ok ? [] : explanation(`Why not ${picked.name}:`, picked.name)),
+  );
+  $('next').hidden = false;
+  $('next').focus();
+}
+
+// The decision tree's steps towards `name`: ✓ holds for this cube, ✗ rules it out, and
+// greyed (·) steps are the rest of that case's path, not reached by this cube.
+function explanation(title, name) {
+  const h = document.createElement('p');
+  h.textContent = title;
+  const ul = document.createElement('ul');
+  for (const s of explain(q.view, name)) {
+    const li = document.createElement('li');
+    li.className = { true: 'ok', false: 'no', null: 'later' }[s.holds];
+    const mark = { true: '✓', false: '✗', null: '·' }[s.holds];
+    li.textContent = `${mark} ${s.q} → ${s.label}${s.here ? ` (here: ${s.here})` : ''}`;
+    ul.append(li);
   }
+  return [h, ul];
 }
 
 function renderStats() {

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLL, questionState } from '../public/js/pll.js';
-import { TREE, view } from '../public/js/tree.js';
+import { TREE, view, explain } from '../public/js/tree.js';
 
 // Follow the tree for one view, asserting exactly one option applies at every step.
 function walk(v, used) {
@@ -26,4 +26,21 @@ test('decision tree identifies every case under every AUF and rotation, with no 
     for (const o of node.options) { all.push([node.q, o]); collect(o.next); }
   })(TREE);
   for (const [q, o] of all) assert.ok(used.has(o), `never used: ${q} → ${o.label}`);
+});
+
+test('explain: every step holds for the right case; for any other, exactly one step fails, on the real path', () => {
+  for (const p of PLL) for (let auf = 0; auf < 4; auf++) {
+    const v = view(questionState(p, auf, 0));
+    const right = explain(v, p.name);
+    assert.ok(right.every((s) => s.holds === true), `${p.name} auf ${auf}`);
+    for (const other of PLL) {
+      if (other === p) continue;
+      const steps = explain(v, other.name);
+      const at = steps.findIndex((s) => s.holds === false);
+      assert.ok(at >= 0 && steps.filter((s) => s.holds === false).length === 1, `${p.name} vs ${other.name}`);
+      // the failing question is the one the right path asks at that depth, and `here` is its answer
+      assert.equal(steps[at].q, right[at].q);
+      assert.equal(steps[at].here, right[at].label);
+    }
+  }
 });

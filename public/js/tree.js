@@ -247,3 +247,33 @@ export const TREE = {
     },
   ],
 };
+
+// Every root-to-leaf path, by case name. A case has several (one per way its AUFs look).
+const PATHS = new Map();
+(function collect(node, steps) {
+  for (const option of node.options) {
+    const path = [...steps, { node, option }];
+    if (typeof option.next !== 'string') collect(option.next, path);
+    else PATHS.set(option.next, [...(PATHS.get(option.next) ?? []), path]);
+  }
+})(TREE, []);
+
+// The tree's reasoning for "is this view case `name`?", along the path to `name` that
+// follows the view furthest. Steps up to the split hold (`holds: true`). The step where the
+// path leaves the view's own path fails (`holds: false`, `here` = the answer that applies).
+// Later steps belong to a branch this view isn't in, so they aren't judged (`holds: null`).
+// For the right case every step holds.
+export function explain(v, name) {
+  const split = (path) => {
+    const i = path.findIndex(({ option }) => !option.when(v));
+    return i === -1 ? Infinity : i;
+  };
+  const path = PATHS.get(name).reduce((best, p) => (split(p) > split(best) ? p : best));
+  const at = split(path);
+  return path.map(({ node, option }, i) => ({
+    q: node.q,
+    label: option.label,
+    holds: i < at ? true : i === at ? false : null,
+    here: i === at ? node.options.find((o) => o.when(v)).label : null,
+  }));
+}
