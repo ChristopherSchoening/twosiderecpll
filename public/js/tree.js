@@ -1,15 +1,19 @@
 import { scheme, stickers } from './cube.js';
 import { MIRROR, group } from './pll.js';
 
-// Decision tree for two-side recognition. It only uses what is visible on the top layer's
-// two side faces, and only colour relations (same / opposite), so it works for any AUF, any
-// colour in front and any colour on top. The view names each colour by the side it belongs
-// to (F, R, B, L), which is what makes "opposite" the same for every colour scheme.
+// Decision trees for two-side recognition: the corner-first one (headlights and opposite
+// corners first) and the pattern-first one (Mark49152's guide; setting "Pattern-first
+// decision tree"). They only use what is visible on the top layer's two side faces, and only
+// colour relations (same / opposite / adjacent), so they work for any AUF, any colour in
+// front and any colour on top. The view names each colour by the side it belongs to
+// (F, R, B, L), which is what makes "opposite" the same for every colour scheme.
 // test/tree.test.js checks every case under every AUF, rotation and top colour.
 
 const OPPOSITE = { F: 'B', B: 'F', R: 'L', L: 'R' };
 const opp = (x, y) => OPPOSITE[x] === y;
+const adj = (x, y) => x !== y && !opp(x, y);
 const colours = (v) => new Set(v).size;
+const count = (v, colour) => v.filter((c) => c === colour).length;
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
 // The six top-layer side stickers: left face from left to right, then right face from
@@ -27,13 +31,20 @@ export function view(state, top) {
 // A side as indices into the view: outer corner, middle (edge), front corner.
 const LEFT = { name: 'left', outer: 0, mid: 1, front: 2 };
 const RIGHT = { name: 'right', outer: 5, mid: 4, front: 3 };
+const other = (s) => (s === LEFT ? RIGHT : LEFT);
 
 const lights = (v, s) => v[s.outer] === v[s.front];
 const oppCorners = (v, s) => opp(v[s.outer], v[s.front]);
 const barFront = (v, s) => v[s.mid] === v[s.front];
 const barOuter = (v, s) => v[s.mid] === v[s.outer];
+const bar = (v, s) => barFront(v, s) || barOuter(v, s);
 const full = (v, s) => barFront(v, s) && barOuter(v, s);
 const barCount = (v) => [LEFT, RIGHT].reduce((n, s) => n + barFront(v, s) + barOuter(v, s), 0);
+// The far left and far right stickers match.
+const bookends = (v) => v[0] === v[5];
+// `n` stickers in a row alternating between two colours.
+const checker = (v, n) => [...Array(7 - n).keys()]
+  .some((i) => v[i] !== v[i + 1] && v.slice(i + 2, i + n).every((c, k) => c === v[i + k]));
 
 // Mirror cases, for subtrees written once for "side P" and reused with P = right.
 const mirrorOf = (P) => (name) => (P === RIGHT ? MIRROR[name] ?? name : name);
@@ -226,9 +237,9 @@ const bothOppCorners = {
   ],
 };
 
-// A node is {q, options: [{label, when(view) -> bool, next: node | case name}]}; for every
-// view exactly one option of each node on its path applies.
-export const TREE = {
+// The corner-first tree. A node is {q, options: [{label, when(view) -> bool, next: node |
+// case name}]}; for every view exactly one option of each node on its path applies.
+const CORNERS = {
   q: 'Headlights? (both corners of a side the same colour)',
   options: [
     { label: 'Left side only', when: (v) => lights(v, LEFT) && !lights(v, RIGHT), next: oneLights(LEFT, RIGHT) },
@@ -249,6 +260,221 @@ export const TREE = {
   ],
 };
 
+// The pattern-first tree, after Mark49152's two-sided PLL recognition guide
+// (https://cubing.pt/wp-content/uploads/2017/03/pll2side-20140531.pdf). The first question
+// names one of nine patterns, looked for in order of precedence (bar of 3, headlights, bars
+// of 2, bookends); the second finds the case within it. The guide doesn't tell a case from
+// its mirror, so without "Merge mirrors" a last question does (merged() drops it).
+
+// A question whose options are checked in order: the first that fits applies, as in the guide.
+const FIRST = '(the first that fits, top to bottom)';
+const firstFit = (q, options) => ({
+  q,
+  options: options.map((o, i) => ({ ...o, when: (v) => o.when(v) && !options.slice(0, i).some((e) => e.when(v)) })),
+});
+
+// Tells a case from its mirror by the side with a feature, test(view, side). `then` is the
+// case when it's the left side (its mirror for the right), or (P, m) => the next question
+// for side P, written for the left with case names passed through m.
+const side = (q, test, then) => ({
+  q,
+  options: [LEFT, RIGHT].map((P) => ({
+    label: cap(P.name),
+    when: (v) => test(v, P) && !test(v, other(P)),
+    next: typeof then === 'string' ? mirrorOf(P)(then) : then(P, mirrorOf(P)),
+  })),
+});
+
+// The side with a feature, in the patterns where only one side has it.
+const sideWith = (test) => (v) => [LEFT, RIGHT].find((s) => test(v, s));
+const bar3Side = sideWith(full);
+const lightsSide = sideWith(lights);
+const barSide = sideWith(bar);
+const barColour = (v) => v[barSide(v).mid];
+// Side s's headlights enclose their opposite colour / an adjacent colour.
+const enclosesOpp = (v, s) => opp(v[s.mid], v[s.outer]);
+const enclosesAdj = (v, s) => adj(v[s.mid], v[s.outer]);
+const byLights = (then) => side('Which side are the headlights on?', lights, then);
+const byBar = (then) => side('Which side is the bar of 2 on?', bar, then);
+
+const bar3 = {
+  q: 'What does the other side show?',
+  options: [
+    {
+      label: 'Headlights',
+      when: (v) => lights(v, other(bar3Side(v))),
+      next: side('Which side is the bar of 3 on?', full, (P, m) => yesNo(
+        'Is the sticker between the headlights the opposite colour of them?',
+        (v) => enclosesOpp(v, other(P)),
+        m('Ub'),
+        m('Ua'),
+      )),
+    },
+    {
+      label: 'A bar of 2',
+      when: (v) => bar(v, other(bar3Side(v))),
+      next: side('Which side is the bar of 3 on?', full, (P, m) => yesNo(
+        'Is the bar of 2 at the front corner, next to the bar of 3?',
+        (v) => barFront(v, other(P)),
+        m('Ja'),
+        m('Jb'),
+      )),
+    },
+    { label: 'Neither (4 colours in all)', when: (v) => colours(v) === 4, next: 'F' },
+  ],
+};
+
+const doubleLights = {
+  q: 'What are the two middle stickers?',
+  options: [
+    { label: "Each the colour of the other side's headlights (2 colours in all)", when: (v) => colours(v) === 2, next: 'Z' },
+    {
+      label: 'Adjacent colours to their headlights, 4 colours in all',
+      when: (v) => colours(v) === 4 && enclosesAdj(v, LEFT) && enclosesAdj(v, RIGHT),
+      next: 'Z',
+    },
+    { label: 'The opposite colours of their headlights', when: (v) => enclosesOpp(v, LEFT) && enclosesOpp(v, RIGHT), next: 'H' },
+    {
+      label: "One is the colour of the other side's headlights, 3 colours in all",
+      when: (v) => colours(v) === 3,
+      next: side(
+        "Which side's middle sticker has the colour of the other side's headlights?",
+        (v, P) => v[P.mid] === v[other(P).outer],
+        'Ua',
+      ),
+    },
+  ],
+};
+
+const lightsBar = {
+  q: 'Where is the bar of 2, and how many colours are there?',
+  options: [
+    ['At the front corner, 3 colours', barFront, 3, 'T'],
+    ['At the front corner, 4 colours', barFront, 4, byLights('Ra')],
+    ['At the outer corner, 3 colours', barOuter, 3, byLights('Aa')],
+    ['At the outer corner, 4 colours', barOuter, 4, byLights('Ga')],
+  ].map(([label, at, n, next]) => ({ label, when: (v) => at(v, other(lightsSide(v))) && colours(v) === n, next })),
+};
+
+const loneLights = firstFit(`What about the headlights? ${FIRST}`, [
+  { label: 'They start a checkerboard of 5 stickers', when: (v) => checker(v, 5), next: byLights('Rb') },
+  { label: 'They start a checkerboard of 4 stickers', when: (v) => checker(v, 4), next: byLights('Gc') },
+  {
+    label: 'They enclose their opposite colour',
+    when: (v) => enclosesOpp(v, lightsSide(v)),
+    next: byLights((P, m) => yesNo(
+      "Does the other side's middle sticker match the headlights?",
+      (v) => v[other(P).mid] === v[P.outer],
+      m('Gd'),
+      m('Gb'),
+    )),
+  },
+  { label: 'They enclose an adjacent colour', when: (v) => enclosesAdj(v, lightsSide(v)), next: byLights('Ab') },
+]);
+
+const bothFront = (v) => barFront(v, LEFT) && barFront(v, RIGHT);
+const oneFront = (v) => barFront(v, LEFT) !== barFront(v, RIGHT);
+const outerBarSide = "Which side's bar is at the outer corner?";
+const doubleBar = {
+  q: 'Where are the bars?',
+  options: [
+    { label: 'Both at the outer corners', when: (v) => barOuter(v, LEFT) && barOuter(v, RIGHT), next: 'Y' },
+    {
+      label: 'Both at the front corner, with bookends',
+      when: (v) => bothFront(v) && bookends(v),
+      next: side('Which bar is the opposite colour of the bookends?', (v, P) => opp(v[P.mid], v[0]), 'Ab'),
+    },
+    { label: 'Both at the front corner, no bookends', when: (v) => bothFront(v) && !bookends(v), next: 'V' },
+    {
+      label: 'One at the front corner, one at an outer corner, with bookends',
+      when: (v) => oneFront(v) && bookends(v),
+      next: side(outerBarSide, barOuter, 'Ja'),
+    },
+    {
+      label: 'One at the front corner, one at an outer corner, no bookends',
+      when: (v) => oneFront(v) && !bookends(v),
+      next: side(outerBarSide, barOuter, 'Nb'),
+    },
+  ],
+};
+
+const outsideBar = firstFit(`What else? ${FIRST}`, [
+  { label: 'No bookends', when: (v) => !bookends(v), next: 'V' },
+  {
+    label: "A colour adjacent to the bar's appears twice",
+    when: (v) => v.some((c) => adj(c, barColour(v)) && count(v, c) === 2),
+    next: byBar('Ra'),
+  },
+  { label: "The bar's opposite colour appears twice", when: (v) => count(v, OPPOSITE[barColour(v)]) === 2, next: byBar('Gd') },
+  {
+    label: 'The sticker next to the bar is an adjacent colour, 4 colours in all',
+    when: (v) => adj(v[barSide(v).front], barColour(v)) && colours(v) === 4,
+    next: 'T',
+  },
+  {
+    label: 'The sticker next to the bar is its opposite colour, 4 colours in all',
+    when: (v) => opp(v[barSide(v).front], barColour(v)) && colours(v) === 4,
+    next: byBar('Aa'),
+  },
+]);
+
+const insideBar = {
+  q: 'Bookends?',
+  options: [
+    { label: "Yes, a colour adjacent to the bar's", when: (v) => bookends(v) && adj(v[0], barColour(v)), next: byBar('Ga') },
+    { label: "Yes, the bar's opposite colour", when: (v) => bookends(v) && opp(v[0], barColour(v)), next: byBar('Gb') },
+    { label: 'No', when: (v) => !bookends(v), next: 'Y' },
+  ],
+};
+
+const twiceSide = "Which side's middle sticker has the colour that appears twice?";
+const twiceMid = (v, s) => count(v, v[s.mid]) === 2;
+const bookendsNoBar = firstFit(`What's between the bookends? ${FIRST}`, [
+  { label: 'A checkerboard of 4 stickers', when: (v) => checker(v, 4), next: 'F' },
+  {
+    label: "A colour adjacent to the bookends' colour, twice",
+    when: (v) => v.some((c) => adj(c, v[0]) && count(v, c) === 2),
+    next: side(twiceSide, twiceMid, 'Ra'),
+  },
+  {
+    label: "The bookends' opposite colour, twice",
+    when: (v) => count(v, OPPOSITE[v[0]]) === 2,
+    next: side(twiceSide, twiceMid, 'Gc'),
+  },
+]);
+
+// Five stickers in a row like a checkerboard, except that the middle one is the opposite
+// colour of the ends.
+const checkerOppMiddle = (v) => [0, 1].some((i) => v[i] === v[i + 4] && v[i + 1] === v[i + 3] && opp(v[i + 2], v[i]));
+const noBookends = {
+  q: 'Which of these do you see?',
+  options: [
+    { label: 'A checkerboard of the 4 inner stickers', when: (v) => checker(v, 4), next: 'V' },
+    { label: 'The far left pair of stickers repeats at the far right', when: (v) => v[0] === v[4] && v[1] === v[5], next: 'Y' },
+    { label: 'A checkerboard of 5 stickers, except the middle one is the opposite colour', when: checkerOppMiddle, next: 'E' },
+  ],
+};
+
+const PATTERNS = firstFit(`What do you see? ${FIRST}`, [
+  { label: 'A bar of 3: a whole side one colour', when: (v) => full(v, LEFT) || full(v, RIGHT), next: bar3 },
+  {
+    label: 'Headlights on both sides: both corners of a side the same colour',
+    when: (v) => lights(v, LEFT) && lights(v, RIGHT),
+    next: doubleLights,
+  },
+  {
+    label: 'Headlights on one side, a bar of 2 (two neighbouring stickers of one colour) on the other',
+    when: (v) => [LEFT, RIGHT].some((s) => lights(v, s) && bar(v, other(s))),
+    next: lightsBar,
+  },
+  { label: 'Headlights on one side, no bar', when: (v) => lights(v, LEFT) || lights(v, RIGHT), next: loneLights },
+  { label: 'Two bars of 2', when: (v) => bar(v, LEFT) && bar(v, RIGHT), next: doubleBar },
+  { label: 'One bar of 2, at an outer corner', when: (v) => barOuter(v, LEFT) || barOuter(v, RIGHT), next: outsideBar },
+  { label: 'One bar of 2, at the front corner', when: (v) => barFront(v, LEFT) || barFront(v, RIGHT), next: insideBar },
+  { label: 'Bookends: the far left and far right stickers match', when: bookends, next: bookendsNoBar },
+  { label: 'None of these', when: () => true, next: noBookends },
+]);
+
 // The same tree when a case and its mirror are one answer (setting "Merge mirrors"): leaves
 // name the answer (pll.js:group), and a question whose answers all lead to the same one is
 // left out.
@@ -258,10 +484,11 @@ function merged(node) {
   const leaf = options[0].next;
   return typeof leaf === 'string' && options.every((o) => o.next === leaf) ? leaf : { q: node.q, options };
 }
-const MERGED = merged(TREE);
+const TREES = [CORNERS, PATTERNS].map((t) => [t, merged(t)]);
 
-// The tree to use: leaves are case names, or with `merge` answers that count mirrors as one.
-export const tree = (merge) => (merge ? MERGED : TREE);
+// The tree to use: corner-first, or with `patterns` pattern-first. Leaves are case names, or
+// with `merge` answers that count mirrors as one.
+export const tree = (merge, patterns = false) => TREES[+patterns][+merge];
 
 // Every root-to-leaf path, by leaf. A leaf has several (one per way its AUFs look).
 function paths(root) {
@@ -275,19 +502,19 @@ function paths(root) {
   })(root, []);
   return found;
 }
-const PATHS = { false: paths(TREE), true: paths(MERGED) };
+const PATHS = new Map(TREES.flat().map((t) => [t, paths(t)]));
 
-// The tree's reasoning for "is this view `name`?" (a leaf of tree(merge)), along the path to
-// `name` that follows the view furthest. Steps up to the split hold (`holds: true`). The
-// step where the path leaves the view's own path fails (`holds: false`, `here` = the answer
-// that applies). Later steps belong to a branch this view isn't in, so they aren't judged
-// (`holds: null`). For the right answer every step holds.
-export function explain(v, name, merge = false) {
+// The tree's reasoning for "is this view `name`?" (a leaf of tree(merge, patterns)), along
+// the path to `name` that follows the view furthest. Steps up to the split hold
+// (`holds: true`). The step where the path leaves the view's own path fails (`holds: false`,
+// `here` = the answer that applies). Later steps belong to a branch this view isn't in, so
+// they aren't judged (`holds: null`). For the right answer every step holds.
+export function explain(v, name, merge = false, patterns = false) {
   const split = (path) => {
     const i = path.findIndex(({ option }) => !option.when(v));
     return i === -1 ? Infinity : i;
   };
-  const path = PATHS[merge].get(name).reduce((best, p) => (split(p) > split(best) ? p : best));
+  const path = PATHS.get(tree(merge, patterns)).get(name).reduce((best, p) => (split(p) > split(best) ? p : best));
   const at = split(path);
   return path.map(({ node, option }, i) => ({
     q: node.q,

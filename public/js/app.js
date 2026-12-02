@@ -58,7 +58,7 @@ function present() {
   startClock();
   if (data.mode === 'tree') {
     q.wrong = 0;
-    showNode(tree(data.merge));
+    showNode(tree(data.merge, data.patterns));
     return;
   }
   $('choices').replaceChildren(...q.options.map((name) => {
@@ -214,7 +214,7 @@ function explanation(title, name) {
   const h = document.createElement('p');
   h.textContent = title;
   const ul = document.createElement('ul');
-  for (const s of explain(q.view, name, data.merge)) {
+  for (const s of explain(q.view, name, data.merge, data.patterns)) {
     const li = document.createElement('li');
     li.className = { true: 'ok', false: 'no', null: 'later' }[s.holds];
     const mark = { true: '✓', false: '✗', null: '·' }[s.holds];
@@ -246,6 +246,7 @@ $('menu-btn').addEventListener('click', () => {
   $('show-timer').checked = data.timer;
   $('gray-f2l').checked = data.gray;
   $('merge-mirrors').checked = data.merge;
+  $('pattern-tree').checked = data.patterns;
   clearInterval(ticker); // time spent in the menu isn't answer time (see the close handler)
   setCases(data.cases);
   $('menu').showModal();
@@ -282,6 +283,13 @@ $('gray-f2l').addEventListener('change', (e) => {
   data.gray = e.target.checked;
   save(data);
   drawCube();
+});
+// The tree only changes the steps, not the answers, so the stats stay.
+$('pattern-tree').addEventListener('change', (e) => {
+  data.patterns = e.target.checked;
+  save(data);
+  renderTree();
+  showQuestion();
 });
 // Merging changes what counts as an answer, so the stats and the quizzed cases start afresh.
 $('merge-mirrors').addEventListener('change', (e) => {
@@ -346,7 +354,7 @@ $('reset').addEventListener('click', () => {
 
 function renderTree() {
   mapItems.clear();
-  $('map-root').replaceChildren(renderMap(tree(data.merge)));
+  $('map-root').replaceChildren(renderMap(tree(data.merge, data.patterns)));
   $('expand-all').textContent = 'Expand all';
 }
 renderTree();
