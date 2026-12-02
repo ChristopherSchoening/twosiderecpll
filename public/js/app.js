@@ -41,6 +41,7 @@ function showQuestion() {
   q.view = view(state, q.top);
   renderCube($('cube'), stickers(state));
   $('next').hidden = true;
+  $('skip').hidden = data.mode !== 'quiz';
   $('path').replaceChildren();
   $('explain').replaceChildren();
   $('topview').hidden = true;
@@ -147,6 +148,7 @@ function renderMap(node) {
   return frag;
 }
 
+// `picked` is the chosen answer, or null for a skip (counts as wrong).
 function answer(picked) {
   if (answered) return;
   answered = true;
@@ -174,12 +176,13 @@ function answer(picked) {
   }
   const fb = $('feedback');
   fb.className = `feedback ${ok ? 'good' : 'bad'}`;
-  fb.textContent = `${ok ? '✓' : '✗ It was'} ${solution()}`;
+  fb.textContent = `${ok ? '✓' : picked ? '✗ It was' : 'Skipped — it was'} ${solution()}`;
   showTopView(q.target);
   $('explain').replaceChildren(
     ...explanation(`Why it's ${q.answer}:`, q.answer),
-    ...(ok ? [] : explanation(`Why not ${picked}:`, picked)),
+    ...(ok || !picked ? [] : explanation(`Why not ${picked}:`, picked)),
   );
+  $('skip').hidden = true;
   $('next').hidden = false;
   $('next').focus();
 }
@@ -221,6 +224,7 @@ function renderStats() {
 }
 
 $('next').addEventListener('click', showQuestion);
+$('skip').addEventListener('click', () => answer(null));
 $('menu-btn').addEventListener('click', () => {
   renderStats();
   $('choice-count').value = String(data.choices);

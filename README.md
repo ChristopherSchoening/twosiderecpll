@@ -15,7 +15,8 @@ transforms from a small sticker-level cube simulator.
    algorithm moves each piece, and the decision tree's reasoning: the steps that lead to the
    right case (all ✓), and for a wrong pick the path towards your pick: ✓ up to the rule that
    rules it out, ✗ at that rule (with what this cube shows instead), then the rest of your
-   pick's path greyed out. Press **Next** for the next case.
+   pick's path greyed out. Press **Next** for the next case. Don't know it? **Skip** counts
+   as wrong and shows the answer the same way.
 3. **☰** opens the stats (per-case count, accuracy, average time) and the number of answer
    choices (4 / 6 / 9 / all 21). Fewer choices makes it easier; "All 21" is the real thing.
    The top colour can be fixed (yellow, white, …; the bottom is its opposite) or random per
