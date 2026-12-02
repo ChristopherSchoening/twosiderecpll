@@ -25,6 +25,8 @@ function showQuestion() {
   renderCube($('cube'), stickers(state));
   $('next').hidden = true;
   $('path').replaceChildren();
+  $('map').hidden = data.mode !== 'tree';
+  for (const li of document.querySelectorAll('#map .on')) li.classList.remove('on');
   $('score').hidden = data.mode === 'tree';
   for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === data.mode);
   $('choices').classList.toggle('tree', data.mode === 'tree');
@@ -77,10 +79,43 @@ function showNode(node) {
       const li = document.createElement('li');
       li.textContent = `${node.q} → ${o.label}`;
       $('path').append(li);
+      mapItems.get(o).classList.add('on');
       showNode(o.next);
     });
     return b;
   }));
+}
+
+// The whole tree as nested <details>, for browsing and learning it. Options walked in the
+// current round get the "on" class.
+const mapItems = new Map();
+function renderMap(node) {
+  const frag = document.createDocumentFragment();
+  const q = document.createElement('p');
+  q.textContent = node.q;
+  const ul = document.createElement('ul');
+  for (const o of node.options) {
+    const li = document.createElement('li');
+    mapItems.set(o, li);
+    if (typeof o.next === 'string') {
+      const label = document.createElement('span');
+      label.textContent = o.label;
+      const name = document.createElement('b');
+      name.textContent = o.next;
+      const alg = document.createElement('code');
+      alg.textContent = PLL.find((p) => p.name === o.next).alg;
+      li.append(label, ' → ', name, ' ', alg);
+    } else {
+      const d = document.createElement('details');
+      const s = document.createElement('summary');
+      s.textContent = o.label;
+      d.append(s, renderMap(o.next));
+      li.append(d);
+    }
+    ul.append(li);
+  }
+  frag.append(q, ul);
+  return frag;
 }
 
 function answer(picked) {
@@ -158,6 +193,14 @@ $('reset').addEventListener('click', () => {
   data.stats = {};
   save(data);
   renderStats();
+});
+
+$('map-root').append(renderMap(TREE));
+$('expand-all').addEventListener('click', () => {
+  const all = document.querySelectorAll('#map-root details');
+  const open = [...all].some((d) => !d.open);
+  for (const d of all) d.open = open;
+  $('expand-all').textContent = open ? 'Collapse all' : 'Expand all';
 });
 
 applyTheme();

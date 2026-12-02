@@ -19,7 +19,9 @@ transforms from a small sticker-level cube simulator.
 questions about what you see (headlights, bars, opposite colours, …) one step at a time.
 A wrong answer turns red and you try again. The steps you got right are listed above the
 current question. The last step names the case and shows its algorithm. This mode doesn't
-change the stats.
+change the stats. Below the cube, **The whole decision tree** opens the full tree for
+browsing (expand branches one by one, or all at once). The steps you've taken in the
+current round are highlighted in it.
 4. **◐** toggles light/dark. By default it follows the system setting.
 
 Every question is randomised: the case, the AUF (the U-turn offset of the top layer) and
