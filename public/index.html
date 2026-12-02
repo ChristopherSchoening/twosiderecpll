@@ -21,6 +21,7 @@
     <div class="stage" role="img" aria-label="A Rubik's cube with the bottom two layers solved, seen from the front-right">
       <div id="cube" class="cube"></div>
     </div>
+    <ol id="path" class="path"></ol>
     <p id="feedback" class="feedback" aria-live="polite"></p>
     <div id="choices" class="choices"></div>
     <button id="next" class="next" hidden>Next</button>
@@ -28,6 +29,12 @@
 
   <dialog id="menu">
     <form method="dialog">
+      <label>Mode
+        <select id="mode">
+          <option value="quiz">Pick the case</option>
+          <option value="tree">Decision tree</option>
+        </select>
+      </label>
       <label>Answer choices
         <select id="choice-count">
           <option value="4">4</option>

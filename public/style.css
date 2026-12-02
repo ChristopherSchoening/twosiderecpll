@@ -93,6 +93,12 @@ button.icon { min-height: 40px; min-width: 40px; padding: 0; }
 
 .next { display: block; width: 100%; margin-top: 12px; }
 
+/* --- decision tree mode --- */
+.choices.tree { grid-template-columns: 1fr; }
+.choices.tree button { font-weight: 500; text-align: left; padding: 8px 12px; }
+.path { margin: 0; padding-left: 1.4em; font-size: 0.85rem; opacity: 0.75; }
+.path:empty { display: none; }
+
 /* --- stats dialog --- */
 dialog { background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 14px; max-width: min(92vw, 420px); }
 dialog label { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }

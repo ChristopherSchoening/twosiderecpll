@@ -1,7 +1,7 @@
 // Everything lives in localStorage on this device.
 const KEY = 'twosidepll.v1';
 
-const defaults = () => ({ theme: null, choices: 6, stats: {} });
+const defaults = () => ({ theme: null, mode: 'quiz', choices: 6, stats: {} });
 
 export function load() {
   try {

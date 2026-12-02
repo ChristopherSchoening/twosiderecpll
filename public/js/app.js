@@ -3,6 +3,7 @@ import { stickers } from './cube.js';
 import { renderCube } from './render.js';
 import { newQuestion } from './quiz.js';
 import { load, save } from './store.js';
+import { TREE, view } from './tree.js';
 
 const $ = (id) => document.getElementById(id);
 const data = load();
@@ -20,18 +21,65 @@ function showQuestion() {
   clearTimeout(timer);
   q = newQuestion({ choices: data.choices, last: q?.target.name });
   answered = false;
-  renderCube($('cube'), stickers(questionState(q.target, q.auf, q.yaw)));
+  const state = questionState(q.target, q.auf, q.yaw);
+  renderCube($('cube'), stickers(state));
+  $('next').hidden = true;
+  $('path').replaceChildren();
+  $('score').hidden = data.mode === 'tree';
+  $('choices').classList.toggle('tree', data.mode === 'tree');
+  if (data.mode === 'tree') {
+    q.view = view(state);
+    q.wrong = 0;
+    showNode(TREE);
+    return;
+  }
   $('choices').replaceChildren(...q.options.map((p) => {
-    const b = document.createElement('button');
-    b.textContent = p.name;
+    const b = button(p.name, () => answer(p));
     b.dataset.name = p.name;
-    b.addEventListener('click', () => answer(p));
     return b;
   }));
-  $('feedback').textContent = 'Which PLL is this?';
-  $('feedback').className = 'feedback';
-  $('next').hidden = true;
+  setFeedback('Which PLL is this?');
   shownAt = performance.now();
+}
+
+function button(label, onClick) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+function setFeedback(text, kind = '') {
+  $('feedback').textContent = text;
+  $('feedback').className = `feedback ${kind}`;
+}
+
+// Decision tree mode: the player walks the tree; a wrong branch is marked and stays closed.
+function showNode(node) {
+  if (typeof node === 'string') {
+    const turns = q.wrong ? ` (${q.wrong} wrong turn${q.wrong > 1 ? 's' : ''})` : '';
+    setFeedback(`✓ ${node}${turns} — ${PLL.find((p) => p.name === node).alg}`, q.wrong ? '' : 'good');
+    $('choices').replaceChildren();
+    $('next').hidden = false;
+    $('next').focus();
+    return;
+  }
+  setFeedback(node.q);
+  $('choices').replaceChildren(...node.options.map((o) => {
+    const b = button(o.label, () => {
+      if (!o.when(q.view)) {
+        q.wrong++;
+        b.disabled = true;
+        b.classList.add('bad');
+        return;
+      }
+      const li = document.createElement('li');
+      li.textContent = `${node.q} → ${o.label}`;
+      $('path').append(li);
+      showNode(o.next);
+    });
+    return b;
+  }));
 }
 
 function answer(picked) {
@@ -83,6 +131,7 @@ function renderStats() {
 $('next').addEventListener('click', showQuestion);
 $('menu-btn').addEventListener('click', () => {
   renderStats();
+  $('mode').value = data.mode;
   $('choice-count').value = String(data.choices);
   $('menu').showModal();
 });
@@ -91,6 +140,11 @@ $('theme-btn').addEventListener('click', () => {
   data.theme = dark ? 'light' : 'dark';
   save(data);
   applyTheme();
+});
+$('mode').addEventListener('change', (e) => {
+  data.mode = e.target.value;
+  save(data);
+  showQuestion();
 });
 $('choice-count').addEventListener('change', (e) => {
   data.choices = Number(e.target.value);
