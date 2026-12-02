@@ -37,9 +37,9 @@ function showQuestion() {
   const cases = PLL.filter((p) => data.cases.includes(p.name));
   q = newQuestion({ choices: data.choices, last: q?.target.name, cases, stats: data.stats, top: data.top, merge: data.merge });
   answered = false;
-  const state = questionState(q.target, q.auf, q.yaw, q.top);
-  q.view = view(state, q.top);
-  renderCube($('cube'), stickers(state));
+  q.state = questionState(q.target, q.auf, q.yaw, q.top);
+  q.view = view(q.state, q.top);
+  drawCube();
   $('next').hidden = true;
   $('skip').hidden = data.mode !== 'quiz';
   $('path').replaceChildren();
@@ -62,6 +62,10 @@ function showQuestion() {
     return b;
   }));
   setFeedback('Which PLL is this?');
+}
+
+function drawCube() {
+  renderCube($('cube'), stickers(q.state), data.gray);
 }
 
 function button(label, onClick) {
@@ -230,6 +234,7 @@ $('menu-btn').addEventListener('click', () => {
   $('choice-count').value = String(data.choices);
   $('top-colour').value = data.top;
   $('show-timer').checked = data.timer;
+  $('gray-f2l').checked = data.gray;
   $('merge-mirrors').checked = data.merge;
   clearInterval(ticker); // time spent in the menu isn't answer time (see the close handler)
   setCases(data.cases);
@@ -257,6 +262,11 @@ $('show-timer').addEventListener('change', (e) => {
   data.timer = e.target.checked;
   save(data);
   showQuestion();
+});
+$('gray-f2l').addEventListener('change', (e) => {
+  data.gray = e.target.checked;
+  save(data);
+  drawCube();
 });
 // Merging changes what counts as an answer, so the stats and the quizzed cases start afresh.
 $('merge-mirrors').addEventListener('change', (e) => {

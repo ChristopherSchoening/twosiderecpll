@@ -43,6 +43,9 @@ only told a case from its mirror are left out. Feedback still names the exact ca
 algorithm, and stats stay per case. Switching it resets the stats and selects all cases
 again (after a confirmation).
 
+**Gray first two layers** (off by default) draws everything below the top layer gray, so
+only the last layer shows colours.
+
 The answer time is always tracked per case in the stats; **Show timer** (off by default) also
 shows a clock under the cube that counts up during each quiz question.
 

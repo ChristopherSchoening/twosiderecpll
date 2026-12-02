@@ -80,6 +80,7 @@ button.icon { min-height: 40px; min-width: 40px; padding: 0; }
 .c-blue { --c: #0046ad; }
 .c-orange { --c: #ff5800; }
 .c-red { --c: #b71234; }
+.c-gray { --c: #8a8f98; }
 .c-blue, .c-red { --ink: #fff; }
 
 /* --- answers --- */
