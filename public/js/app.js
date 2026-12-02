@@ -1,7 +1,7 @@
 import { PLL, questionState, arrows } from './pll.js';
 import { stickers, scheme, COLOURS } from './cube.js';
 import { renderCube, renderTopView } from './render.js';
-import { newQuestion } from './quiz.js';
+import { newQuestion, review } from './quiz.js';
 import { load, save } from './store.js';
 import { TREE, view, explain } from './tree.js';
 
@@ -12,9 +12,24 @@ const session = { right: 0, total: 0, streak: 0 };
 let q = null;
 let answered = false;
 let shownAt = 0;
+let timeout = 0;
 
 function applyTheme() {
   document.documentElement.style.colorScheme = data.theme ?? '';
+}
+
+// Time limit (quiz mode only): a bar drains and running out counts as a miss.
+function startTimer() {
+  clearTimeout(timeout);
+  $('timer').hidden = !data.limit || data.mode !== 'quiz';
+  if ($('timer').hidden) return;
+  const bar = $('timer').firstElementChild;
+  bar.style.setProperty('--limit', `${data.limit}s`);
+  bar.style.animation = 'none';
+  bar.offsetWidth; // restart the animation
+  bar.style.animation = '';
+  bar.style.animationPlayState = '';
+  timeout = setTimeout(() => answer(null), data.limit * 1000);
 }
 
 function showQuestion() {
@@ -33,6 +48,7 @@ function showQuestion() {
   $('score').hidden = data.mode === 'tree';
   for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === data.mode);
   $('choices').classList.toggle('tree', data.mode === 'tree');
+  startTimer();
   if (data.mode === 'tree') {
     q.wrong = 0;
     showNode(TREE);
@@ -122,9 +138,12 @@ function renderMap(node) {
   return frag;
 }
 
+// `picked` is null when the time limit ran out.
 function answer(picked) {
   if (answered) return;
   answered = true;
+  clearTimeout(timeout);
+  $('timer').firstElementChild.style.animationPlayState = 'paused';
   const ok = picked === q.target;
   const ms = performance.now() - shownAt;
 
@@ -132,6 +151,7 @@ function answer(picked) {
   stat.seen++;
   stat.ms += ms;
   if (ok) stat.correct++;
+  review(stat, ok);
   save(data);
 
   session.total++;
@@ -142,15 +162,15 @@ function answer(picked) {
   for (const b of $('choices').children) {
     b.disabled = true;
     if (b.dataset.name === q.target.name) b.classList.add('good');
-    else if (b.dataset.name === picked.name) b.classList.add('bad');
+    else if (b.dataset.name === picked?.name) b.classList.add('bad');
   }
   const fb = $('feedback');
   fb.className = `feedback ${ok ? 'good' : 'bad'}`;
-  fb.textContent = `${ok ? '✓' : `✗ It was`} ${q.target.name} — ${q.target.alg}`;
+  fb.textContent = `${ok ? '✓' : picked ? '✗ It was' : '⏱ Out of time, it was'} ${q.target.name} — ${q.target.alg}`;
   showTopView(q.target);
   $('explain').replaceChildren(
     ...explanation(`Why it's ${q.target.name}:`, q.target.name),
-    ...(ok ? [] : explanation(`Why not ${picked.name}:`, picked.name)),
+    ...(picked && !ok ? explanation(`Why not ${picked.name}:`, picked.name) : []),
   );
   $('next').hidden = false;
   $('next').focus();
@@ -197,6 +217,8 @@ $('menu-btn').addEventListener('click', () => {
   renderStats();
   $('choice-count').value = String(data.choices);
   $('top-colour').value = data.top;
+  $('time-limit').value = String(data.limit);
+  clearTimeout(timeout);
   setCases(data.cases);
   $('menu').showModal();
 });
@@ -217,6 +239,15 @@ $('choice-count').addEventListener('change', (e) => {
   data.choices = Number(e.target.value);
   save(data);
   showQuestion();
+});
+$('time-limit').addEventListener('change', (e) => {
+  data.limit = Number(e.target.value);
+  save(data);
+  showQuestion();
+});
+// The timer stops while the menu is open; closing it on an unanswered question restarts it.
+$('menu').addEventListener('close', () => {
+  if (!answered && data.mode === 'quiz') showQuestion();
 });
 $('top-colour').replaceChildren(...[...COLOURS, 'random'].map((c) => Object.assign(document.createElement('option'), {
   value: c,

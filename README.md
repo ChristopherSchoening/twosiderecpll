@@ -18,6 +18,8 @@ transforms from a small sticker-level cube simulator.
    pick's path greyed out. Press **Next** for the next case.
 3. **☰** opens the stats (per-case count, accuracy, average time) and the number of answer
    choices (4 / 6 / 9 / all 21). Fewer choices makes it easier; "All 21" is the real thing.
+   The time limit (off / 3 / 5 / 8 / 12 s) shows a draining bar over each quiz question;
+   when it runs out the question counts as a miss and the answer is shown.
    The top colour can be fixed (yellow, white, …; the bottom is its opposite) or random per
    question.
 
@@ -33,6 +35,11 @@ current round are highlighted in it.
 Every question is randomised: the case, the AUF (the U-turn offset of the top layer) and
 which colour sits in front (and the top colour, if set to random). The same case therefore
 shows different colours each time.
+
+Quiz questions are scheduled with spaced repetition (Leitner boxes): a correct answer moves
+a case up a box (due again after 2 min, 10 min, 1 day, 3 days, 7 days, 21 days), a miss sends
+it back to the start. Cases that are due come first, weighted towards the ones you struggle
+with; when none is due, any case may come up.
 
 Everything (settings, stats) is stored in your browser's `localStorage`; nothing leaves the
 device.

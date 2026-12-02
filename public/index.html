@@ -26,6 +26,7 @@
       <div id="cube" class="cube"></div>
     </div>
     <ol id="path" class="path"></ol>
+    <div id="timer" class="timer" aria-hidden="true" hidden><div></div></div>
     <p id="feedback" class="feedback" aria-live="polite"></p>
     <div id="choices" class="choices"></div>
     <div id="topview" class="topview" role="img" hidden></div>
@@ -46,6 +47,15 @@
           <option value="6">6</option>
           <option value="9">9</option>
           <option value="21">All</option>
+        </select>
+      </label>
+      <label>Time limit
+        <select id="time-limit">
+          <option value="0">Off</option>
+          <option value="3">3 s</option>
+          <option value="5">5 s</option>
+          <option value="8">8 s</option>
+          <option value="12">12 s</option>
         </select>
       </label>
       <label>Top colour

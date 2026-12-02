@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { solved, apply, invert, stickers, scheme, COLOURS, SCHEME, FACES } from '../public/js/cube.js';
 import { PLL, questionState, arrows } from '../public/js/pll.js';
-import { newQuestion } from '../public/js/quiz.js';
+import { newQuestion, review } from '../public/js/quiz.js';
 
 const key = (s) => `${s.pos}|${s.n}|${s.color}`;
 const fingerprint = (state) => stickers(state).map(key).sort().join(';');
@@ -137,4 +137,27 @@ test('newQuestion uses the chosen top colour, or any colour when random', () => 
   const seen = new Set();
   for (let i = 0; i < 300; i++) seen.add(newQuestion({ choices: 4, top: 'random' }).top);
   assert.deepEqual([...seen].sort(), [...COLOURS].sort());
+});
+
+test('review moves a case up a box when right and back to the start when missed, with growing delays', () => {
+  const stat = {};
+  const dues = [];
+  for (let i = 0; i < 8; i++) { review(stat, true, 1000); dues.push(stat.due - 1000); }
+  assert.deepEqual(dues.slice(0, 3), [2 * 60e3, 10 * 60e3, 24 * 3600e3]);
+  assert.ok(dues.every((d, i) => i === 0 || d >= dues[i - 1]));
+  assert.equal(dues[7], dues[6], 'the last box repeats');
+  review(stat, false, 1000);
+  assert.deepEqual(stat, { box: 0, due: 1000 });
+});
+
+test('newQuestion only asks cases that are due, and any case when none is', () => {
+  const cases = PLL.filter((p) => ['Aa', 'T', 'Z'].includes(p.name));
+  const now = 1e6;
+  const stats = { Aa: { due: now + 1 }, T: { due: now }, Z: { due: now + 5 } };
+  for (let i = 0; i < 50; i++) assert.equal(newQuestion({ choices: 4, cases, stats, now }).target.name, 'T');
+  // nothing due (except the case just asked): still asks something, never the last
+  const later = { Aa: { due: now + 1 }, T: { due: now + 2 }, Z: { due: now + 5 } };
+  const seen = new Set();
+  for (let i = 0; i < 100; i++) seen.add(newQuestion({ choices: 4, cases, stats: later, now, last: 'Z' }).target.name);
+  assert.deepEqual([...seen].sort(), ['Aa', 'T']);
 });
