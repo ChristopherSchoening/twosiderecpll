@@ -18,7 +18,7 @@ function applyTheme() {
 
 function showQuestion() {
   const cases = PLL.filter((p) => data.cases.includes(p.name));
-  q = newQuestion({ choices: data.choices, last: q?.target.name, cases });
+  q = newQuestion({ choices: data.choices, last: q?.target.name, cases, stats: data.stats });
   answered = false;
   const state = questionState(q.target, q.auf, q.yaw);
   q.view = view(state);

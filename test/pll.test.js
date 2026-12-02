@@ -76,3 +76,17 @@ test('newQuestion draws target and options only from the chosen cases, capped by
   const pair = PLL.filter((p) => ['H', 'Ua'].includes(p.name));
   assert.equal(newQuestion({ choices: 4, last: 'H', cases: pair }).target.name, 'Ua');
 });
+
+test('newQuestion favours struggling cases more the worse they go, without always picking the worst', () => {
+  const cases = PLL.filter((p) => ['Aa', 'T', 'Z', 'H'].includes(p.name));
+  const stats = {
+    Aa: { seen: 20, correct: 20, ms: 20000 },
+    T: { seen: 20, correct: 15, ms: 20000 },
+    Z: { seen: 20, correct: 5, ms: 20000 },
+    H: { seen: 20, correct: 20, ms: 20000 },
+  };
+  const count = { Aa: 0, T: 0, Z: 0, H: 0 };
+  for (let i = 0; i < 4000; i++) count[newQuestion({ choices: 4, cases, stats }).target.name]++;
+  assert.ok(count.Z > count.T && count.T > count.Aa && count.T > count.H, JSON.stringify(count));
+  assert.ok(count.Z < 4000 && count.Aa > 0 && count.H > 0, JSON.stringify(count));
+});
