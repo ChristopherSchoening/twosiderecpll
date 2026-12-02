@@ -1,20 +1,22 @@
-import { SCHEME, stickers } from './cube.js';
+import { scheme, stickers } from './cube.js';
 
 // Decision tree for two-side recognition. It only uses what is visible on the top layer's
-// two side faces, and only colour relations (same / opposite), so it works for any AUF and
-// any colour in front. test/tree.test.js checks every case under every AUF and rotation.
+// two side faces, and only colour relations (same / opposite), so it works for any AUF, any
+// colour in front and any colour on top. The view names each colour by the side it belongs
+// to (F, R, B, L), which is what makes "opposite" the same for every colour scheme.
+// test/tree.test.js checks every case under every AUF, rotation and top colour.
 
-const OPPOSITE = Object.fromEntries([['U', 'D'], ['F', 'B'], ['R', 'L']].flatMap(([a, b]) => [
-  [SCHEME[a], SCHEME[b]], [SCHEME[b], SCHEME[a]],
-]));
+const OPPOSITE = { F: 'B', B: 'F', R: 'L', L: 'R' };
 const opp = (x, y) => OPPOSITE[x] === y;
 const colours = (v) => new Set(v).size;
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
 // The six top-layer side stickers: left face from left to right, then right face from
-// front to back. Index 2 and 3 are the two stickers of the shared front corner.
-export function view(state) {
-  const at = new Map(stickers(state).map((s) => [`${s.pos}|${s.n}`, s.color]));
+// front to back, each as its home side. Index 2 and 3 are the two stickers of the shared
+// front corner. `top` is the colour on top of the cube.
+export function view(state, top) {
+  const home = Object.fromEntries(Object.entries(scheme(top)).map(([face, colour]) => [colour, face]));
+  const at = new Map(stickers(state).map((s) => [`${s.pos}|${s.n}`, home[s.color]]));
   return [
     ...[-1, 0, 1].map((x) => at.get(`${x},1,1|0,0,1`)),
     ...[1, 0, -1].map((z) => at.get(`1,1,${z}|1,0,0`)),

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { solved, apply, invert, stickers, SCHEME, FACES } from '../public/js/cube.js';
+import { solved, apply, invert, stickers, scheme, COLOURS, SCHEME, FACES } from '../public/js/cube.js';
 import { PLL, questionState, arrows } from '../public/js/pll.js';
 import { newQuestion } from '../public/js/quiz.js';
 
@@ -42,6 +42,23 @@ for (const p of PLL) {
     assert.equal(fingerprint(apply(questionState(p, 0, 0), p.alg)), fingerprint(solved()));
   });
 }
+
+test('every top colour gives a scheme of a real cube: same opposite pairs as the standard one', () => {
+  const pairs = (s) => ['UD', 'FB', 'RL'].map(([a, b]) => [s[a], s[b]].sort().join('/')).sort();
+  for (const top of COLOURS) {
+    const s = scheme(top);
+    assert.equal(s.U, top);
+    assert.deepEqual(pairs(s), pairs(SCHEME));
+  }
+});
+
+test('questionState works in every colour scheme: the alg solves it and the top face has the top colour', () => {
+  for (const top of COLOURS) for (const p of PLL) {
+    const state = questionState(p, 1, 2, top);
+    assert.ok(stickers(state).filter((st) => st.n[1] === 1).every((st) => st.color === top), `${top} ${p.name} top face`);
+    assert.equal(fingerprint(apply(questionState(p, 0, 0, top), p.alg)), fingerprint(solved(scheme(top))));
+  }
+});
 
 test('all 21 cases are distinct', () => {
   assert.equal(PLL.length, 21);
@@ -113,4 +130,11 @@ test('top-down diagrams have each case\'s standard arrows', () => {
   const swaps = (name) => arrows(PLL.find((p) => p.name === name)).map((a) => [a.from, a.to].sort().join(' ')).sort();
   assert.deepEqual(swaps('T'), ['0,1 2,1', '2,0 2,2']);
   assert.deepEqual(swaps('Jb'), ['1,2 2,1', '2,0 2,2']);
+});
+
+test('newQuestion uses the chosen top colour, or any colour when random', () => {
+  assert.equal(newQuestion({ choices: 4, top: 'red' }).top, 'red');
+  const seen = new Set();
+  for (let i = 0; i < 300; i++) seen.add(newQuestion({ choices: 4, top: 'random' }).top);
+  assert.deepEqual([...seen].sort(), [...COLOURS].sort());
 });

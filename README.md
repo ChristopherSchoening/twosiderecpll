@@ -18,6 +18,8 @@ transforms from a small sticker-level cube simulator.
    pick's path greyed out. Press **Next** for the next case.
 3. **☰** opens the stats (per-case count, accuracy, average time) and the number of answer
    choices (4 / 6 / 9 / all 21). Fewer choices makes it easier; "All 21" is the real thing.
+   The top colour can be fixed (yellow, white, …; the bottom is its opposite) or random per
+   question.
 
 **Decision tree mode** (the switch at the top: *Pick the case* / *Decision tree*) is for learning how to recognise each case. You answer
 questions about what you see (headlights, bars, opposite colours, …) one step at a time.
@@ -29,7 +31,8 @@ current round are highlighted in it.
 4. **◐** toggles light/dark. By default it follows the system setting.
 
 Every question is randomised: the case, the AUF (the U-turn offset of the top layer) and
-which colour sits in front. The same case therefore shows different colours each time.
+which colour sits in front (and the top colour, if set to random). The same case therefore
+shows different colours each time.
 
 Everything (settings, stats) is stored in your browser's `localStorage`; nothing leaves the
 device.

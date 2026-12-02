@@ -1,11 +1,12 @@
 import { PLL, questionState, arrows } from './pll.js';
-import { stickers } from './cube.js';
+import { stickers, scheme, COLOURS } from './cube.js';
 import { renderCube, renderTopView } from './render.js';
 import { newQuestion } from './quiz.js';
 import { load, save } from './store.js';
 import { TREE, view, explain } from './tree.js';
 
 const $ = (id) => document.getElementById(id);
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const data = load();
 const session = { right: 0, total: 0, streak: 0 };
 let q = null;
@@ -18,10 +19,10 @@ function applyTheme() {
 
 function showQuestion() {
   const cases = PLL.filter((p) => data.cases.includes(p.name));
-  q = newQuestion({ choices: data.choices, last: q?.target.name, cases, stats: data.stats });
+  q = newQuestion({ choices: data.choices, last: q?.target.name, cases, stats: data.stats, top: data.top });
   answered = false;
-  const state = questionState(q.target, q.auf, q.yaw);
-  q.view = view(state);
+  const state = questionState(q.target, q.auf, q.yaw, q.top);
+  q.view = view(state, q.top);
   renderCube($('cube'), stickers(state));
   $('next').hidden = true;
   $('path').replaceChildren();
@@ -157,7 +158,7 @@ function answer(picked) {
 
 // The case as a top-down diagram, oriented for its alg: arrows show where each piece goes.
 function showTopView(p) {
-  renderTopView($('topview'), arrows(p));
+  renderTopView($('topview'), arrows(p), q.top);
   $('topview').setAttribute('aria-label', `${p.name} from above: arrows show where the alg moves each piece`);
   $('topview').hidden = false;
 }
@@ -195,6 +196,7 @@ $('next').addEventListener('click', showQuestion);
 $('menu-btn').addEventListener('click', () => {
   renderStats();
   $('choice-count').value = String(data.choices);
+  $('top-colour').value = data.top;
   setCases(data.cases);
   $('menu').showModal();
 });
@@ -213,6 +215,15 @@ for (const b of document.querySelectorAll('[data-mode]')) {
 }
 $('choice-count').addEventListener('change', (e) => {
   data.choices = Number(e.target.value);
+  save(data);
+  showQuestion();
+});
+$('top-colour').replaceChildren(...[...COLOURS, 'random'].map((c) => Object.assign(document.createElement('option'), {
+  value: c,
+  textContent: c === 'random' ? 'Random' : `${cap(c)} (${scheme(c).D} bottom)`,
+})));
+$('top-colour').addEventListener('change', (e) => {
+  data.top = e.target.value;
   save(data);
   showQuestion();
 });

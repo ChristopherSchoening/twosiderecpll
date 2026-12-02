@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLL, questionState } from '../public/js/pll.js';
+import { COLOURS } from '../public/js/cube.js';
 import { TREE, view, explain } from '../public/js/tree.js';
 
 // Follow the tree for one view, asserting exactly one option applies at every step.
@@ -15,10 +16,10 @@ function walk(v, used) {
   return node;
 }
 
-test('decision tree identifies every case under every AUF and rotation, with no dead branches', () => {
+test('decision tree identifies every case under every AUF, rotation and top colour, with no dead branches', () => {
   const used = new Set();
-  for (const p of PLL) for (let auf = 0; auf < 4; auf++) for (let yaw = 0; yaw < 4; yaw++) {
-    assert.equal(walk(view(questionState(p, auf, yaw)), used), p.name, `${p.name} auf ${auf} yaw ${yaw}`);
+  for (const top of COLOURS) for (const p of PLL) for (let auf = 0; auf < 4; auf++) for (let yaw = 0; yaw < 4; yaw++) {
+    assert.equal(walk(view(questionState(p, auf, yaw, top), top), used), p.name, `${top} ${p.name} auf ${auf} yaw ${yaw}`);
   }
   const all = [];
   (function collect(node) {
@@ -30,7 +31,7 @@ test('decision tree identifies every case under every AUF and rotation, with no 
 
 test('explain: every step holds for the right case; for any other, exactly one step fails, on the real path', () => {
   for (const p of PLL) for (let auf = 0; auf < 4; auf++) {
-    const v = view(questionState(p, auf, 0));
+    const v = view(questionState(p, auf, 0, 'blue'), 'blue');
     const right = explain(v, p.name);
     assert.ok(right.every((s) => s.holds === true), `${p.name} auf ${auf}`);
     for (const other of PLL) {

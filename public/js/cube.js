@@ -9,14 +9,16 @@ export const FACES = {
 // Standard scheme seen with yellow on top: green front, orange right.
 export const SCHEME = { U: 'yellow', D: 'white', F: 'green', B: 'blue', R: 'orange', L: 'red' };
 
-export function solved() {
+export const COLOURS = Object.values(SCHEME);
+
+export function solved(scheme = SCHEME) {
   const cubies = [];
   for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
     if (!x && !y && !z) continue;
     const pos = [x, y, z];
     const stickers = Object.entries(FACES)
       .filter(([, n]) => n[0] * x + n[1] * y + n[2] * z === 1)
-      .map(([face, n]) => ({ n, color: SCHEME[face] }));
+      .map(([face, n]) => ({ n, color: scheme[face] }));
     cubies.push({ pos, stickers });
   }
   return cubies;
@@ -69,6 +71,20 @@ export function apply(cubies, alg) {
       ? { pos: rotate(c.pos, axis, t), stickers: c.stickers.map((s) => ({ ...s, n: rotate(s.n, axis, t) })) }
       : c);
   }, cubies);
+}
+
+// The colour scheme of a real cube with `top` on top: the standard one turned as a whole
+// (so front/right keep their handedness), read off the centres.
+const TURNS = ['', 'x', "x'", 'x2', 'z', "z'"];
+export function scheme(top = SCHEME.U) {
+  for (const turn of TURNS) {
+    const centres = stickers(apply(solved(), turn)).filter((s) => s.pos.filter(Boolean).length === 1);
+    const found = Object.fromEntries(Object.entries(FACES).map(([face, n]) => [
+      face, centres.find((s) => s.n.join() === n.join()).color,
+    ]));
+    if (found.U === top) return found;
+  }
+  throw new Error(`Unknown colour "${top}"`);
 }
 
 // Flat list of {pos, n, color}, one per visible sticker.

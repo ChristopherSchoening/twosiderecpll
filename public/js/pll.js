@@ -1,4 +1,4 @@
-import { solved, apply, invert } from './cube.js';
+import { solved, apply, invert, scheme } from './cube.js';
 
 // Algorithms are written so the net whole-cube rotation is the identity.
 export const PLL = [
@@ -26,9 +26,10 @@ export const PLL = [
 ];
 
 // The cube state that `alg` solves, then an AUF (U turns) and a whole-cube y rotation
-// so the same case shows different colours on the visible sides.
-export function questionState({ alg }, auf, yaw) {
-  let s = apply(solved(), invert(alg));
+// so the same case shows different colours on the visible sides. `top` is the colour of
+// the top face; the others follow from it (cube.js:scheme).
+export function questionState({ alg }, auf, yaw, top) {
+  let s = apply(solved(scheme(top)), invert(alg));
   if (auf) s = apply(s, 'U'.repeat(auf).split('').join(' '));
   if (yaw) s = apply(s, 'y'.repeat(yaw).split('').join(' '));
   return s;
