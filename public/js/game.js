@@ -63,11 +63,12 @@ export function draw(left, last) {
   return BY_ID.get(from[rand(from.length)]);
 }
 
-// After an answer about look `id`: right takes one copy of it off the deck `left`, wrong puts
-// one more on, so a miss has to be made up for.
-export function settle(left, id, ok) {
+// After an answer about look `id`: right takes one copy of it off the deck `left`, a wrong guess
+// puts MISS more on, a skip (`picked` null) one more, so a miss has to be made up for.
+export const MISS = 3;
+export function settle(left, id, ok, picked) {
   if (ok) left.splice(left.indexOf(id), 1);
-  else left.push(id);
+  else left.push(...Array(picked ? MISS : 1).fill(id));
 }
 
 // A saved game {stage, left, done, unlocked}: the stage played, its deck (null until the stage

@@ -61,8 +61,10 @@ test('draw avoids the case just asked while another is left; right takes a copy 
   const left = ['T@2', 'T@2', 'Ua@1'];
   settle(left, 'T@2', true);
   assert.deepEqual(left, ['T@2', 'Ua@1']);
-  settle(left, 'Ua@1', false);
+  settle(left, 'Ua@1', false, null);
   assert.deepEqual(left, ['T@2', 'Ua@1', 'Ua@1']);
+  settle(left, 'T@2', false, 'Ua');
+  assert.deepEqual(left, ['T@2', 'Ua@1', 'Ua@1', 'T@2', 'T@2', 'T@2']);
 });
 
 test('a saved game is kept as far as it fits the stages and looks there are, with the stage played unlocked', () => {

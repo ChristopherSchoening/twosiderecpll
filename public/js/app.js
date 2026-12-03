@@ -255,7 +255,7 @@ function play(picked) {
   closeQuestion();
   const ok = picked === q.answer;
   const g = data.game;
-  settle(g.left, q.look, ok);
+  settle(g.left, q.look, ok, picked);
   g.done += ok;
   if (!g.left.length) {
     data.game = cleared(g);
@@ -399,6 +399,17 @@ $('unlock').addEventListener('click', () => {
   save(data);
   renderStages();
   $('unlock').disabled = true;
+});
+// Back to a new game: stage 1, nothing cleared, the later stages locked again, after a
+// confirmation, as it can't be undone.
+$('reset-game').addEventListener('click', () => {
+  if (!confirm("Reset the game progress? All stages are locked again except the first, and the progress in the stage is lost.")) return;
+  data.game = restore();
+  save(data);
+  renderStages();
+  showStage();
+  $('unlock').disabled = false;
+  if (data.mode === 'game') showQuestion();
 });
 $('choice-count').addEventListener('change', (e) => {
   data.choices = Number(e.target.value);
