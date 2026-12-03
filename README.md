@@ -12,10 +12,11 @@ transforms from a small sticker-level cube simulator.
 1. Look at the cube and pick the matching case from the buttons.
 2. Correct: it turns green. Wrong: your pick turns red and the right answer green. Either
    way you see the algorithm, a top-down diagram of the case with arrows showing where the
-   algorithm moves each piece, and the decision tree's reasoning: the steps that lead to the
-   right case (all ✓), and for a wrong pick the path towards your pick: ✓ up to the rule that
-   rules it out, ✗ at that rule (with what this cube shows instead), then the rest of your
-   pick's path greyed out. Each step is a bold question with its answer on the next line. Press **Next** for the next case. Don't know it? **Skip** counts
+   algorithm moves each piece, and the decision tree's reasoning in the guide's shorthand,
+   one line each: the steps that lead to the right case (*Why it's R: lights + 2-bar ›
+   inside bar & 4 colours*), and for a wrong pick the path towards your pick, with ✗ at the
+   step that rules it out (and what this cube shows instead), then the rest of your pick's
+   path greyed out. Press **Next** for the next case. Don't know it? **Skip** counts
    as wrong and shows the answer the same way.
 3. **☰** opens the stats (per-case count, accuracy, average time) and the number of answer
    choices (4 / 6 / 9 / all 21). Fewer choices makes it easier; "All 21" is the real thing.

@@ -27,8 +27,11 @@ for (const patterns of [false, true]) for (const merge of [false, true]) {
     const all = [];
     (function collect(node) {
       if (typeof node === 'string') return;
-      // a question must tell answers apart
+      // a question must tell answers apart, also in shorthand
       assert.ok(node.options.some((o) => o.next !== node.options[0].next || typeof o.next !== 'string'), `pointless: ${node.q}`);
+      const shorts = node.options.map((o) => o.short);
+      assert.ok(shorts.every((s) => typeof s === 'string' && s), `no shorthand: ${node.q}`);
+      assert.equal(new Set(shorts).size, shorts.length, `same shorthand twice: ${node.q}`);
       for (const o of node.options) { all.push([node.q, o]); collect(o.next); }
     })(tree(merge, patterns));
     for (const [q, o] of all) assert.ok(used.has(o), `never used: ${q} → ${o.label}`);
@@ -48,7 +51,7 @@ for (const patterns of [false, true]) for (const merge of [false, true]) {
         assert.ok(at >= 0 && steps.filter((s) => s.holds === false).length === 1, `${p.name} vs ${other}`);
         // the failing question is the one the right path asks at that depth, and `here` is its answer
         assert.equal(steps[at].q, right[at].q);
-        assert.equal(steps[at].here, right[at].label);
+        assert.equal(steps[at].here, right[at].option);
       }
     }
   });

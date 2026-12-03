@@ -193,8 +193,8 @@ function answer(picked) {
   setFeedback([`${ok ? '✓' : picked ? '✗ It was' : 'Skipped — it was'} `, ...solution()], ok ? 'good' : 'bad');
   showTopView(q.target);
   $('explain').replaceChildren(
-    ...explanation(`Why it's ${q.answer}:`, q.answer),
-    ...(ok || !picked ? [] : explanation(`Why not ${picked}:`, picked)),
+    explanation(`Why it's ${q.answer}:`, q.answer),
+    ...(ok || !picked ? [] : [explanation(`Why not ${picked}:`, picked)]),
   );
   $('skip').hidden = true;
   $('next').hidden = false;
@@ -208,24 +208,19 @@ function showTopView(p) {
   $('topview').hidden = false;
 }
 
-// The decision tree's steps towards `name`: ✓ holds for this cube, ✗ rules it out, and
-// greyed (·) steps are the rest of that case's path, not reached by this cube.
+// The decision tree's steps towards `name` on one line, in the guide's shorthand: the steps
+// before a ✗ hold for this cube, the ✗ one rules `name` out (with what the cube shows
+// instead), and greyed steps are the rest of that case's path, not reached by this cube.
 function explanation(title, name) {
-  const h = document.createElement('p');
-  h.textContent = title;
-  const ul = document.createElement('ul');
-  for (const s of explain(q.view, name, data.merge, data.patterns)) {
-    const li = document.createElement('li');
-    li.className = { true: 'ok', false: 'no', null: 'later' }[s.holds];
-    const mark = { true: '✓', false: '✗', null: '·' }[s.holds];
-    const q = document.createElement('b');
-    q.textContent = `${mark} ${s.q}`;
-    const a = document.createElement('span');
-    a.textContent = `${s.label}${s.here ? ` (here: ${s.here})` : ''}`;
-    li.append(q, a);
-    ul.append(li);
-  }
-  return [h, ul];
+  const p = document.createElement('p');
+  p.append(Object.assign(document.createElement('b'), { textContent: title }));
+  explain(q.view, name, data.merge, data.patterns).forEach((s, i) => {
+    const step = document.createElement('span');
+    step.className = { true: 'ok', false: 'no', null: 'later' }[s.holds];
+    step.textContent = s.here ? `✗ ${s.option.short} (here: ${s.here.short})` : s.option.short;
+    p.append(i ? ' › ' : ' ', step);
+  });
+  return p;
 }
 
 function renderStats() {
