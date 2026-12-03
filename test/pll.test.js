@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { solved, apply, invert, stickers, scheme, COLOURS, SCHEME, FACES } from '../public/js/cube.js';
-import { PLL, questionState, arrows, group, members } from '../public/js/pll.js';
-import { newQuestion, review } from '../public/js/quiz.js';
+import { PLL, questionState, arrows, group, members, views } from '../public/js/pll.js';
+import { newQuestion, review, recordAnswer } from '../public/js/quiz.js';
+import { view } from '../public/js/tree.js';
 
 const key = (s) => `${s.pos}|${s.n}|${s.color}`;
 const fingerprint = (state) => stickers(state).map(key).sort().join(';');
@@ -180,4 +181,86 @@ test('newQuestion with merged mirrors offers answers, not cases, capped by their
   }
   const cases = PLL.filter((p) => ['Ra', 'Rb', 'T'].includes(p.name));
   for (let i = 0; i < 20; i++) assert.deepEqual(newQuestion({ choices: 6, cases, merge: true }).options, ['R', 'T']);
+});
+
+test('a case looks the same at the same angle, (auf + yaw) mod 4, and its views repeat every `views` angles', () => {
+  // the six visible stickers as the tree sees them, up to which colour is in front
+  const RING = ['F', 'R', 'B', 'L'];
+  const looks = (p, auf, yaw) => {
+    const v = view(questionState(p, auf, yaw, 'yellow'), 'yellow');
+    return v.map((c) => RING[(RING.indexOf(c) - RING.indexOf(v[0]) + 4) % 4]).join('');
+  };
+  for (const p of PLL) {
+    const n = views(p.name);
+    assert.equal(new Set([0, 1, 2, 3].map((a) => looks(p, a, 0))).size, n, p.name);
+    for (let auf = 0; auf < 4; auf++) for (let yaw = 0; yaw < 4; yaw++) {
+      assert.equal(looks(p, auf, yaw), looks(p, (auf + yaw) % n, 0), `${p.name} auf ${auf} yaw ${yaw}`);
+    }
+  }
+});
+
+test('newQuestion shows a case from the angles the user struggles with more, still with any AUF and colour in front', () => {
+  const cases = PLL.filter((p) => ['Aa', 'T'].includes(p.name));
+  const right = { seen: 10, correct: 10, ms: 10000 };
+  const stats = { T: { seen: 40, correct: 30, ms: 40000, angles: [right, right, { seen: 10, correct: 0, ms: 10000 }, right] } };
+  const count = [0, 0, 0, 0];
+  const turns = new Set();
+  for (let i = 0; i < 2000; i++) {
+    const q = newQuestion({ choices: 2, cases, stats, last: 'Aa' });
+    assert.equal((q.auf + q.yaw) % 4, q.angle);
+    count[q.angle]++;
+    turns.add(`${q.auf} ${q.yaw}`);
+  }
+  assert.ok(count[2] > 3 * Math.max(count[0], count[1], count[3]) && Math.min(...count) > 0, JSON.stringify(count));
+  assert.equal(turns.size, 16);
+  // symmetric cases: one angle per view, any turn
+  for (const name of ['H', 'Na', 'E', 'Z']) {
+    const pair = PLL.filter((p) => [name, 'T'].includes(p.name));
+    const shown = new Set();
+    for (let i = 0; i < 200; i++) {
+      const q = newQuestion({ choices: 2, cases: pair, last: 'T' });
+      assert.ok(q.angle < views(name) && (q.auf + q.yaw) % views(name) === q.angle, name);
+      shown.add((q.auf + q.yaw) % 4);
+    }
+    assert.equal(shown.size, 4, name);
+  }
+});
+
+test('newQuestion offers the answers mixed up with the target more often, whichever was mistaken for which', () => {
+  const now = 1e6;
+  // Only `name` is due, so it is the target.
+  const only = (name, stats) => Object.fromEntries(PLL.map((p) => [p.name, { ...stats[p.name], due: p.name === name ? now : now + 1 }]));
+  const stats = { Ra: { seen: 3, correct: 0, ms: 3000, confused: { T: 3 } } };
+  const offered = (name, answer, merge) => {
+    let n = 0;
+    for (let i = 0; i < 1000; i++) {
+      const q = newQuestion({ choices: 4, stats: only(name, stats), merge, now });
+      assert.equal(q.options.length, 4);
+      n += q.options.includes(answer);
+    }
+    return n / 1000;
+  };
+  assert.ok(offered('Ra', 'T', true) > 0.7, 'R mistaken for T: T offered for R');
+  assert.ok(offered('Ub', 'T', true) < 0.4, 'not for other cases');
+  assert.ok(offered('T', 'R', true) > 0.7, 'and R offered for T');
+  assert.ok(offered('T', 'V', true) < 0.4, 'more than others');
+  assert.ok(offered('T', 'Ra', false) > 0.6 && offered('T', 'Rb', false) < 0.4, 'unmerged: just the case mixed up');
+});
+
+test('recordAnswer counts per case and per angle, tracks mix-ups until the case is told apart, and moves its box', () => {
+  const stats = {};
+  const q = { target: PLL.find((p) => p.name === 'Ra'), angle: 2, answer: 'R', options: ['J', 'R', 'T', 'V'] };
+  assert.equal(recordAnswer(stats, q, 'T', 3000, 1000), false);
+  assert.equal(recordAnswer(stats, q, 'T', 2000, 1000), false);
+  assert.equal(recordAnswer(stats, q, null, 1000, 1000), false);
+  assert.deepEqual(stats.Ra.confused, { T: 2 });
+  assert.equal(recordAnswer(stats, { ...q, angle: 0 }, 'R', 1000, 1000), true);
+  assert.deepEqual(stats.Ra.confused, { T: 1 });
+  assert.equal(recordAnswer(stats, { ...q, options: ['R', 'T'] }, 'R', 1000, 1000), true);
+  assert.deepEqual(stats.Ra.confused, {});
+  const { angles, confused, ...total } = stats.Ra;
+  assert.deepEqual(total, { seen: 5, correct: 2, ms: 8000, box: 2, due: 1000 + 10 * 60e3 });
+  assert.deepEqual(angles[0], { seen: 1, correct: 1, ms: 1000 });
+  assert.deepEqual(angles[2], { seen: 4, correct: 1, ms: 7000 });
+  assert.equal(angles.length, 3);
 });

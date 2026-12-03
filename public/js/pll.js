@@ -29,6 +29,13 @@ export const PLL = [
 export const MIRROR = { Aa: 'Ab', Ga: 'Gc', Gb: 'Gd', Ja: 'Jb', Na: 'Nb', Ra: 'Rb', Ua: 'Ub' };
 for (const [a, b] of Object.entries(MIRROR)) MIRROR[b] = a;
 
+// How many different views a case has. Which two of its sides are visible turns with the AUF
+// and with the cube, so a case can be seen from four angles; but H and the N perms look the
+// same from every angle, and E and Z the same from opposite ones (views repeat every
+// `views(name)` angles).
+const VIEWS = { E: 2, H: 1, Na: 1, Nb: 1, Z: 2 };
+export const views = (name) => VIEWS[name] ?? 4;
+
 // The answer for case `name`. With `merge` (setting "Merge mirrors") a case and its mirror are
 // one answer: named by their letter when they are its a and b (Aa, Ab → A); otherwise both
 // names (the G perms: Ga, Gc → Ga/Gc and Gb, Gd → Gb/Gd, as Ga and Gb are not mirrors).

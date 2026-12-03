@@ -90,6 +90,16 @@ a case up a box (due again after 2 min, 10 min, 1 day, 3 days, 7 days, 21 days),
 it back to the start. Cases that are due come first, weighted towards the ones you struggle
 with; when none is due, any case may come up.
 
+Misses are also tracked per **angle**: which two of the case's sides you see (set by the AUF
+together with the colour in front). A case comes up more often from the angles you miss or
+are slow on. H and the N perms look the same from every angle, and E and Z look the same from
+opposite angles, so those angles count as one.
+
+**Mix-ups** shape the buttons when fewer than all answers are shown: each time you pick T for
+an R, R and T are more likely to be offered together, whichever of the two is on screen. Each
+time you then answer the case right while that answer is among the buttons, the mix-up counts
+back down, so pairs you have learnt to tell apart stop being forced together.
+
 It is an installable web app (PWA): once loaded it works offline, and "Add to Home screen" /
 "Install" puts it on a phone or desktop. Online, the latest version is always used.
 
@@ -111,7 +121,7 @@ Layout:
 | --- | --- |
 | `public/js/cube.js` | cube simulator: moves, slices, rotations, colour scheme |
 | `public/js/pll.js` | the 21 cases as algorithms + question state generation |
-| `public/js/quiz.js` | picks the case and which answer buttons to offer |
+| `public/js/quiz.js` | picks the case, its angle and which answer buttons to offer; records answers in the stats (per case, per angle, mix-ups, Leitner box) |
 | `public/js/tree.js` | the two recognition decision trees (pattern-first, corner-first), as questions with predicates on the visible stickers; the pattern-first one also carries the guide's sticker strips |
 | `public/js/guide.js` | the recognition guide: the pattern-first tree as cards, with an example cube found for every rule |
 | `public/js/alg.js` | finds triggers, repeats and set-up/undo pairs in an algorithm and renders it marked up |

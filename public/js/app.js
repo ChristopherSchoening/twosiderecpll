@@ -1,7 +1,7 @@
 import { PLL, questionState, arrows, group, members } from './pll.js';
 import { stickers, scheme, COLOURS } from './cube.js';
 import { renderCube, renderTopView } from './render.js';
-import { newQuestion, review } from './quiz.js';
+import { newQuestion, recordAnswer } from './quiz.js';
 import { load, save } from './store.js';
 import { tree, view, explain } from './tree.js';
 import { renderGuide } from './guide.js';
@@ -162,31 +162,28 @@ function renderMap(node) {
   return frag;
 }
 
-// Closes the open quiz question and records the answer in the stats and the session score.
-function record(ok) {
+// Closes the open quiz question and records the answer (`picked`, or null for none) in the
+// stats and the session score. Returns whether it was right.
+function record(picked) {
   answered = true;
   clearInterval(ticker);
   const ms = performance.now() - shownAt;
   showClock(ms);
 
-  const stat = (data.stats[q.target.name] ??= { seen: 0, correct: 0, ms: 0 });
-  stat.seen++;
-  stat.ms += ms;
-  if (ok) stat.correct++;
-  review(stat, ok);
+  const ok = recordAnswer(data.stats, q, picked, ms);
   save(data);
 
   session.total++;
   session.right += ok;
   session.streak = ok ? session.streak + 1 : 0;
   $('score').textContent = `${session.right}/${session.total} · streak ${session.streak}`;
+  return ok;
 }
 
 // `picked` is the chosen answer, or null for a skip (counts as wrong).
 function answer(picked) {
   if (answered) return;
-  const ok = picked === q.answer;
-  record(ok);
+  const ok = record(picked);
 
   for (const b of $('choices').children) {
     b.disabled = true;
@@ -288,7 +285,7 @@ $('theme-btn').addEventListener('click', () => {
 // been walked in the tree).
 for (const b of document.querySelectorAll('[data-mode]')) {
   b.addEventListener('click', () => {
-    if (data.mode === 'quiz' && b.dataset.mode === 'tree' && !answered) record(false);
+    if (data.mode === 'quiz' && b.dataset.mode === 'tree' && !answered) record(null);
     data.mode = b.dataset.mode;
     save(data);
     if (data.mode === 'tree') present();
