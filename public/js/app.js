@@ -391,8 +391,10 @@ $('stage-pick').addEventListener('change', (e) => {
   save(data);
   showQuestion();
 });
-// The stages unlock one by one as they are cleared; this unlocks the rest at once.
+// The stages unlock one by one as they are cleared; this unlocks the rest at once, after a
+// confirmation, as they can't be locked again.
 $('unlock').addEventListener('click', () => {
+  if (!confirm("Unlock all stages? They can't be locked again.")) return;
   data.game.unlocked = STAGES.length - 1;
   save(data);
   renderStages();
