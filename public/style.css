@@ -239,3 +239,14 @@ dialog .case-list label { justify-content: flex-start; gap: 6px; margin: 0; min-
 .alg { display: contents; }
 .alg .topview { --s: 30px; margin: 0; }
 .alg code { font-size: 0.8rem; }
+.alg-legend { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 4px; font-size: 0.85rem; }
+.alg-legend code { font-size: 0.8rem; }
+
+/* --- algorithms marked up by alg.js: triggers and repeats tinted and in parentheses,
+   set-up moves and their undos underlined --- */
+.algtext .trig { white-space: nowrap; border-radius: 4px; padding: 0 2px; background: color-mix(in srgb, var(--k) 28%, transparent); }
+.algtext .t-sexy { --k: #3b82f6; }
+.algtext .t-reverse-sexy { --k: #14b8a6; }
+.algtext .t-sledge { --k: #f97316; }
+.algtext .t-repeat { --k: #a855f7; }
+.algtext .undo { text-decoration: underline 2px #ec4899; text-underline-offset: 3px; }

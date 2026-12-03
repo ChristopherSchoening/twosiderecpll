@@ -6,6 +6,7 @@ import { load, save } from './store.js';
 import { tree, view, explain } from './tree.js';
 import { renderGuide } from './guide.js';
 import { renderExplorer } from './explorer.js';
+import { algNode } from './alg.js';
 import { setupTips } from './tip.js';
 
 const $ = (id) => document.getElementById(id);
@@ -83,14 +84,16 @@ function button(label, onClick) {
   return b;
 }
 
-// The answer, naming the exact case when the answer stands for a case and its mirror.
+// The answer, naming the exact case when the answer stands for a case and its mirror, and its
+// algorithm (as nodes, for setFeedback).
 function solution() {
   const name = q.answer === q.target.name ? q.answer : `${q.answer} (${q.target.name})`;
-  return `${name} — ${q.target.alg}`;
+  return [`${name} — `, algNode(q.target.alg)];
 }
 
-function setFeedback(text, kind = '') {
-  $('feedback').textContent = text;
+// `content`: a text, or a list of texts and nodes.
+function setFeedback(content, kind = '') {
+  $('feedback').replaceChildren(...[content].flat());
   $('feedback').className = `feedback ${kind}`;
 }
 
@@ -98,7 +101,7 @@ function setFeedback(text, kind = '') {
 function showNode(node) {
   if (typeof node === 'string') {
     const turns = q.wrong ? ` (${q.wrong} wrong turn${q.wrong > 1 ? 's' : ''})` : '';
-    setFeedback(`✓ ${solution()}${turns}`, q.wrong ? '' : 'good');
+    setFeedback(['✓ ', ...solution(), turns], q.wrong ? '' : 'good');
     $('choices').replaceChildren();
     showTopView(q.target);
     $('next').hidden = false;
@@ -142,6 +145,7 @@ function renderMap(node) {
       name.textContent = o.next;
       const cases = members(o.next, data.merge);
       name.dataset.tip = cases.map((p) => (cases.length > 1 ? `${p.name}: ${p.alg}` : p.alg)).join('\n');
+      name.tipNodes = () => cases.flatMap((p, i) => [i ? '\n' : '', cases.length > 1 ? `${p.name}: ` : '', algNode(p.alg)]);
       name.tabIndex = 0;
       name.setAttribute('aria-describedby', 'tip');
       li.append(label, ' → ', name);
@@ -189,9 +193,7 @@ function answer(picked) {
     if (b.dataset.name === q.answer) b.classList.add('good');
     else if (b.dataset.name === picked) b.classList.add('bad');
   }
-  const fb = $('feedback');
-  fb.className = `feedback ${ok ? 'good' : 'bad'}`;
-  fb.textContent = `${ok ? '✓' : picked ? '✗ It was' : 'Skipped — it was'} ${solution()}`;
+  setFeedback([`${ok ? '✓' : picked ? '✗ It was' : 'Skipped — it was'} `, ...solution()], ok ? 'good' : 'bad');
   showTopView(q.target);
   $('explain').replaceChildren(
     ...explanation(`Why it's ${q.answer}:`, q.answer),
@@ -262,7 +264,7 @@ $('guide-btn').addEventListener('click', () => {
   $('guide').showModal();
 });
 $('algs-btn').addEventListener('click', () => {
-  if (!$('algs-body').childElementCount) renderExplorer($('algs-body'));
+  if (!$('algs-body').childElementCount) renderExplorer($('algs-legend'), $('algs-body'));
   clearInterval(ticker); // like the menu (see the close handler)
   $('algs').showModal();
 });

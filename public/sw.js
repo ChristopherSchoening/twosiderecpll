@@ -10,6 +10,7 @@ const SHELL = [
   'icons/icon-180.png',
   'icons/icon-192.png',
   'icons/icon-512.png',
+  'js/alg.js',
   'js/app.js',
   'js/cube.js',
   'js/explorer.js',

@@ -1,11 +1,12 @@
-// Tooltips for elements with a `data-tip` text: shown on mouse hover, keyboard focus and tap
+// Tooltips for elements with a `data-tip` text (or, if the element has a `tipNodes` function,
+// the nodes it returns, with `data-tip` as their plain-text version): shown on mouse hover, keyboard focus and tap
 // (touch screens have no hover), hidden when the pointer leaves, focus moves on, Escape is
 // pressed or anything else is tapped. One shared element, placed inside the viewport.
 export function setupTips(root, tip) {
   const target = (e) => e.target.closest?.('[data-tip]');
   const hide = () => { tip.hidden = true; };
   const show = (el) => {
-    tip.textContent = el.dataset.tip;
+    tip.replaceChildren(...(el.tipNodes?.() ?? [el.dataset.tip]));
     tip.hidden = false;
     const r = el.getBoundingClientRect();
     const { width, height } = tip.getBoundingClientRect();
