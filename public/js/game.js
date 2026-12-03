@@ -70,10 +70,20 @@ export function settle(left, id, ok) {
   else left.push(id);
 }
 
-// A saved game {stage, left, done} (left: the deck, null until the stage starts; done: the
-// answers right so far in it), fitted to the stages and looks there are now.
-export function restore({ stage = 0, left = null, done = 0 } = {}) {
-  if (!STAGES[stage]) return { stage: 0, left: null, done: 0 };
+// A saved game {stage, left, done, unlocked}: the stage played, its deck (null until the stage
+// starts), the answers right so far in it, and the last stage unlocked (the ones after it are
+// locked). Fitted to the stages and looks there are now; the stage played is always unlocked.
+export function restore({ stage = 0, left = null, done = 0, unlocked = 0 } = {}) {
+  const last = STAGES.length - 1;
+  if (!STAGES[stage]) return { stage: 0, left: null, done: 0, unlocked: Math.min(unlocked, last) };
   const known = left?.filter((id) => BY_ID.has(id));
-  return known?.length ? { stage, left: known, done } : { stage, left: null, done: 0 };
+  const deckLeft = known?.length ? { left: known, done } : { left: null, done: 0 };
+  return { stage, ...deckLeft, unlocked: Math.min(Math.max(unlocked, stage), last) };
+}
+
+// The game once its stage is cleared: the next stage is up, not started yet, and unlocked
+// (after the last stage, the first is up again).
+export function cleared({ stage, unlocked }) {
+  const next = (stage + 1) % STAGES.length;
+  return { stage: next, left: null, done: 0, unlocked: Math.max(unlocked, next) };
 }

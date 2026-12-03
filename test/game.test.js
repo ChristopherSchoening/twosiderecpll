@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PLL, questionState, group, views } from '../public/js/pll.js';
 import { COLOURS } from '../public/js/cube.js';
 import { tree, view } from '../public/js/tree.js';
-import { STAGES, LOOKS, newCases, stageCases, newLooks, deck, draw, settle, restore } from '../public/js/game.js';
+import { STAGES, LOOKS, newCases, stageCases, newLooks, deck, draw, settle, restore, cleared } from '../public/js/game.js';
 
 const guide = tree(true, true);
 const cardOf = (look) => guide.options.findIndex((o) => o.next.options.includes(look.rule));
@@ -65,9 +65,17 @@ test('draw avoids the case just asked while another is left; right takes a copy 
   assert.deepEqual(left, ['T@2', 'Ua@1', 'Ua@1']);
 });
 
-test('a saved game is kept as far as it fits the stages and looks there are', () => {
-  assert.deepEqual(restore(undefined), { stage: 0, left: null, done: 0 });
-  assert.deepEqual(restore({ stage: 2, left: ['T@2', 'X@9'], done: 3 }), { stage: 2, left: ['T@2'], done: 3 });
-  assert.deepEqual(restore({ stage: 2, left: ['X@9'], done: 3 }), { stage: 2, left: null, done: 0 });
-  assert.deepEqual(restore({ stage: STAGES.length, left: ['T@2'], done: 1 }), { stage: 0, left: null, done: 0 });
+test('a saved game is kept as far as it fits the stages and looks there are, with the stage played unlocked', () => {
+  const last = STAGES.length - 1;
+  assert.deepEqual(restore(undefined), { stage: 0, left: null, done: 0, unlocked: 0 });
+  assert.deepEqual(restore({ stage: 2, left: ['T@2', 'X@9'], done: 3, unlocked: 4 }), { stage: 2, left: ['T@2'], done: 3, unlocked: 4 });
+  assert.deepEqual(restore({ stage: 2, left: ['X@9'], done: 3 }), { stage: 2, left: null, done: 0, unlocked: 2 });
+  assert.deepEqual(restore({ stage: STAGES.length, left: ['T@2'], done: 1, unlocked: 99 }), { stage: 0, left: null, done: 0, unlocked: last });
+});
+
+test('clearing a stage unlocks the next one and puts it up; after the last, the first is up and all stay unlocked', () => {
+  const last = STAGES.length - 1;
+  assert.deepEqual(cleared({ stage: 0, left: [], done: 20, unlocked: 0 }), { stage: 1, left: null, done: 0, unlocked: 1 });
+  assert.deepEqual(cleared({ stage: 1, left: [], done: 21, unlocked: 5 }), { stage: 2, left: null, done: 0, unlocked: 5 });
+  assert.deepEqual(cleared({ stage: last, left: [], done: 30, unlocked: last }), { stage: 0, left: null, done: 0, unlocked: last });
 });

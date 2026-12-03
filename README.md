@@ -61,9 +61,10 @@ Every stage has a new case: V and Y also show two bars of 2, but wait for the si
 the last two patterns come together. Each stage starts with its new rules, as the guide's
 cards with an example cube each; **Start** begins it. Each case and angle that is new comes up
 twice, mixed with as many from earlier stages, in random order; a miss comes up once more
-(the count of questions left goes up). Answer them all to clear the stage. The stage list
-lets you replay a stage or skip ahead; after the last one the game starts over. Progress is
-saved, also within a stage. The game asks its own cases (not the **Quizzed cases**) and
+(the count of questions left goes up). Answer them all to clear the stage, which unlocks the
+next one: until then the later stages are locked (🔒). The stage list lets you replay any
+stage you've unlocked, and **Unlock all stages** in **☰** unlocks the rest at once. After the
+last stage the game starts over. Progress is saved, also within a stage. The game asks its own cases (not the **Quizzed cases**) and
 doesn't change the stats or the score; the other settings apply as in Practice.
 
 Every question is randomised: the case, the AUF (the U-turn offset of the top layer) and

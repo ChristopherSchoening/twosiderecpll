@@ -8,7 +8,7 @@ import { renderGuide } from './guide.js';
 import { renderExplorer } from './explorer.js';
 import { algNode } from './alg.js';
 import { setupTips } from './tip.js';
-import { STAGES, newCases, stageCases, newLooks, deck, draw, settle, restore } from './game.js';
+import { STAGES, newCases, stageCases, newLooks, deck, draw, settle, restore, cleared } from './game.js';
 
 const $ = (id) => document.getElementById(id);
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -67,10 +67,17 @@ function showMode() {
   if (data.mode === 'game') showStage();
 }
 
-// Game mode: the stage picker, and how far into the stage `g` (a game, game.js:restore) the
+// Game mode: the stage picker, where the stages after the last one unlocked are locked (the
+// stage picked stays picked), and how far into the stage `g` (a game, game.js:restore) the
 // player is: the answers right, against those plus the questions left (a miss adds one).
 function renderStages() {
-  $('stage-pick').replaceChildren(...STAGES.map((_, k) => new Option(`Stage ${k + 1}: ${answers(newCases(k))}`, k)));
+  const pick = $('stage-pick');
+  const { value } = pick;
+  pick.replaceChildren(...STAGES.map((_, k) => {
+    const locked = k > data.game.unlocked;
+    return Object.assign(new Option(`Stage ${k + 1}: ${answers(newCases(k))}${locked ? ' 🔒' : ''}`, k), { disabled: locked });
+  }));
+  pick.value = value;
 }
 function showStage(g = data.game) {
   $('stage-pick').value = g.stage;
@@ -241,8 +248,9 @@ function record(picked) {
 }
 
 // Closes the open Game question and settles its look in the stage's deck; the stats and the
-// session score stay as they are. Clearing the deck clears the stage: the next one is up (after
-// the last, the first again), to start with Next. Returns whether the answer was right.
+// session score stay as they are. Clearing the deck clears the stage: the next one is unlocked
+// and up (after the last, the first again), to start with Next. Returns whether the answer was
+// right.
 function play(picked) {
   closeQuestion();
   const ok = picked === q.answer;
@@ -250,7 +258,8 @@ function play(picked) {
   settle(g.left, q.look, ok);
   g.done += ok;
   if (!g.left.length) {
-    data.game = { stage: (g.stage + 1) % STAGES.length, left: null, done: 0 };
+    data.game = cleared(g);
+    renderStages();
     $('next').textContent = data.game.stage ? `On to stage ${data.game.stage + 1}` : 'All stages cleared! Play again';
   }
   save(data);
@@ -324,6 +333,7 @@ $('menu-btn').addEventListener('click', () => {
   $('gray-f2l').checked = data.gray;
   $('merge-mirrors').checked = data.merge;
   $('pattern-tree').checked = data.patterns;
+  $('unlock').disabled = data.game.unlocked === STAGES.length - 1;
   clearInterval(ticker); // time spent in the menu isn't answer time (see the close handler)
   setCases(data.cases);
   $('menu').showModal();
@@ -369,17 +379,24 @@ for (const b of document.querySelectorAll('[data-mode]')) {
     else showQuestion();
   });
 }
-// Game mode: Start begins the stage on screen; picking a stage goes to its intro (to replay it,
-// or to skip ahead).
+// Game mode: Start begins the stage on screen; picking a stage (only unlocked ones can be)
+// goes to its intro.
 $('start').addEventListener('click', () => {
   Object.assign(data.game, { left: deck(data.game.stage), done: 0 });
   save(data);
   showQuestion();
 });
 $('stage-pick').addEventListener('change', (e) => {
-  data.game = { stage: Number(e.target.value), left: null, done: 0 };
+  Object.assign(data.game, { stage: Number(e.target.value), left: null, done: 0 });
   save(data);
   showQuestion();
+});
+// The stages unlock one by one as they are cleared; this unlocks the rest at once.
+$('unlock').addEventListener('click', () => {
+  data.game.unlocked = STAGES.length - 1;
+  save(data);
+  renderStages();
+  $('unlock').disabled = true;
 });
 $('choice-count').addEventListener('change', (e) => {
   data.choices = Number(e.target.value);
