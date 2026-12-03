@@ -266,6 +266,15 @@ $('algs-btn').addEventListener('click', () => {
   clearInterval(ticker); // like the menu (see the close handler)
   $('algs').showModal();
 });
+// A click on the backdrop lands on the dialog element itself; one inside its padding does too,
+// so only a click outside the dialog's box counts.
+for (const d of document.querySelectorAll('dialog')) {
+  d.addEventListener('click', (e) => {
+    if (e.target !== d) return;
+    const r = d.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+  });
+}
 $('theme-btn').addEventListener('click', () => {
   const dark = data.theme ? data.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   data.theme = dark ? 'light' : 'dark';
