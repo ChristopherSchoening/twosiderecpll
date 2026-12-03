@@ -78,29 +78,34 @@ function pick(items, weights) {
   return items.find((_, i) => (r -= weights[i]) < 0) ?? items.at(-1);
 }
 
-// Choose the case to show, the angle to show it from and the answer buttons offered, all
-// from `cases` (at least 2).
+// Choose the case to show and the angle to show it from, from `cases` (at least 2), and ask
+// it (question()).
 // The target is drawn at random, weighted towards the cases the user struggles with, from
 // the cases that are due. When none is due the user is just practising, so any case may come.
 // Its angle (which two of its sides are visible, one of pll.js:views) is drawn the same way,
 // weighted towards the angles the user struggles with on this case.
-// The buttons are answers (pll.js:group): case names, or with `merge` one per case and its
-// mirror; `answer` is the target's. `choices` = how many buttons (answer included), capped
-// by the number of answers. The wrong ones are drawn at random, weighted towards the answers
-// the target's has been mixed up with; options keep canonical order so button positions stay
-// stable.
-// `top` is the top colour, or 'random' for a different one each question.
 export function newQuestion({ choices, last, cases = PLL, stats = {}, top = 'yellow', merge = false, now = Date.now() }) {
   const candidates = cases.filter((p) => p.name !== last);
   const due = candidates.filter((p) => (stats[p.name]?.due ?? 0) <= now);
   const pool = due.length ? due : candidates;
   const target = pick(pool, struggle(pool.map((p) => stats[p.name])));
 
-  const n = views(target.name);
-  const angles = [...Array(n).keys()];
+  const angles = [...Array(views(target.name)).keys()];
   const angle = pick(angles, struggle(angles.map((a) => stats[target.name]?.angles?.[a])));
+  return question({ target, angle, choices, cases, stats, top, merge });
+}
+
+// The question showing case `target` from `angle`, with answer buttons from `cases`.
+// The buttons are answers (pll.js:group): case names, or with `merge` one per case and its
+// mirror; `answer` is the target's. `choices` = how many buttons (answer included), capped
+// by the number of answers. The wrong ones are drawn at random, weighted towards the answers
+// the target's has been mixed up with; options keep canonical order so button positions stay
+// stable.
+// `top` is the top colour, or 'random' for a different one each question.
+export function question({ target, angle, choices, cases = PLL, stats = {}, top = 'yellow', merge = false }) {
   // The visible sides turn with the AUF and with the cube alike: the view is (auf + yaw) mod 4,
   // the same every n. Which of those, and the colour in front, stay random.
+  const n = views(target.name);
   const yaw = rand(4);
   const auf = (angle + n * rand(4 / n) - yaw + 4) % 4;
 

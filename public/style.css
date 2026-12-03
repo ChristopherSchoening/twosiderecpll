@@ -39,9 +39,17 @@ button, select {
 button:disabled { cursor: default; }
 button.icon { min-height: 40px; min-width: 40px; padding: 0; }
 
-.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
 .modes button { min-height: 40px; }
 .modes button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+
+/* --- game mode: the stage, how far into it, and its intro --- */
+.game { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 0.9rem; }
+.game select { min-height: 40px; min-width: 0; }
+.game progress { flex: 1; min-width: 40px; accent-color: var(--good); }
+.game span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.intro { font-size: 0.9rem; }
+.intro .note { opacity: 0.8; }
 
 /* --- 3D cube --- */
 .stage {

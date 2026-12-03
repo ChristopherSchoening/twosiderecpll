@@ -9,6 +9,9 @@ transforms from a small sticker-level cube simulator.
 
 ## How to use
 
+The switch at the top has three modes: **Practice** (the quiz below), **Learn** (the decision
+tree) and **Game** (all the cases, a few at a time).
+
 1. Look at the cube and pick the matching case from the buttons.
 2. Correct: it turns green. Wrong: your pick turns red and the right answer green. Either
    way you see the algorithm, a top-down diagram of the case with arrows showing where the
@@ -23,11 +26,11 @@ transforms from a small sticker-level cube simulator.
    The top colour can be fixed (yellow, white, …; the bottom is its opposite) or random per
    question.
 
-**Decision tree mode** (the switch at the top: *Pick the case* / *Decision tree*) is for learning how to recognise each case. You answer
-questions about what you see (headlights, bars, opposite colours, …) one step at a time.
-Switching to it keeps the cube on screen, so it also helps you identify a quiz case you're
-stuck on (an unanswered quiz question then counts as wrong, like **Skip**); switching back to
-*Pick the case* starts a new question.
+**Learn** is for learning how to recognise each case. You answer questions about what you
+see (headlights, bars, opposite colours, …) one step at a time. Switching to it keeps the
+cube on screen, so it also helps you identify a Practice or Game case you're stuck on (an
+unanswered question then counts as wrong, like **Skip**); switching back starts a new
+question.
 A wrong answer turns red and you try again. The steps you got right are listed above the
 current question. The last step names the case and shows its algorithm. This mode doesn't
 change the stats. Below the cube, **The whole decision tree** opens the full tree for
@@ -35,6 +38,33 @@ browsing (expand branches one by one, or all at once). The steps you've taken in
 current round are highlighted in it. Its cases are underlined: hover one (or tap it on a
 touch screen) to see its algorithm.
 4. **◐** toggles light/dark. By default it follows the system setting.
+
+**Game** teaches all the cases a few at a time, in nine stages built on the recognition guide
+(below). What you learn to recognise is a case from one angle, and the guide files those under
+its nine patterns: U shows a bar of 3 from two angles and headlights on both sides from the
+other two. So each stage brings in new cases and usually the guide's next pattern, in the
+guide's order, and a case comes up from every angle whose pattern has been reached:
+
+| Stage | New cases | New patterns (the guide's cards) |
+| --- | --- | --- |
+| 1 | U, J, F | 1: bar of 3 |
+| 2 | H, Z (and U from new angles) | 2: headlights on both sides |
+| 3 | T, R | 3: headlights and a bar of 2 |
+| 4 | A, Ga/Gc | – |
+| 5 | Gb/Gd | 4: headlights, no bar |
+| 6 | N | 5: two bars of 2 |
+| 7 | V | 6: one bar of 2, at an outer corner |
+| 8 | Y | 7: one bar of 2, at the front corner |
+| 9 | E | 8: bookends; 9: none of these |
+
+Every stage has a new case: V and Y also show two bars of 2, but wait for the single bar, and
+the last two patterns come together. Each stage starts with its new rules, as the guide's
+cards with an example cube each; **Start** begins it. Each case and angle that is new comes up
+twice, mixed with as many from earlier stages, in random order; a miss comes up once more
+(the count of questions left goes up). Answer them all to clear the stage. The stage list
+lets you replay a stage or skip ahead; after the last one the game starts over. Progress is
+saved, also within a stage. The game asks its own cases (not the **Quizzed cases**) and
+doesn't change the stats or the score; the other settings apply as in Practice.
 
 Every question is randomised: the case, the AUF (the U-turn offset of the top layer) and
 which colour sits in front (and the top colour, if set to random). The same case therefore
@@ -61,16 +91,16 @@ colours are any other two different ones. Turned off, the tree starts from the c
 instead (headlights, then corners of opposite colours) and takes up to five questions.
 The answers and stats don't depend on the tree.
 
-**Recognition guide** (at the bottom of the page, in both modes) lays the pattern-first tree
+**Recognition guide** (at the bottom of the page, in every mode) lays the pattern-first tree
 out on one page, in the style of
 [KianOladive's PLL Recognition Trainer](https://kianoladive.github.io/pll-recognition/):
 the terms, then a card per pattern with a row per rule. Patterns and rules are drawn as a
 strip of the six stickers you see, and every rule shows its case on a cube that fits it.
-Closing the guide on an unanswered quiz question starts a new one.
+Closing the guide on an unanswered Practice or Game question starts a new one.
 
-**Algorithm explorer** (at the bottom of the page, in both modes) lists all 21 cases, each
-with a top-down diagram and its algorithm. Closing it on an unanswered quiz question starts a
-new one.
+**Algorithm explorer** (at the bottom of the page, in every mode) lists all 21 cases, each
+with a top-down diagram and its algorithm. Closing it on an unanswered Practice or Game
+question starts a new one.
 
 Wherever an algorithm is shown (feedback, the tree's tooltips, the explorer) its common
 patterns are marked, the way they are usually written down: the named triggers — sexy move
@@ -84,9 +114,9 @@ set-ups. The moves themselves are unchanged. The explorer starts with a key to t
 only the last layer shows colours.
 
 The answer time is always tracked per case in the stats; **Show timer** (off by default) also
-shows a clock under the cube that counts up during each quiz question.
+shows a clock under the cube that counts up during each Practice or Game question.
 
-Quiz questions are scheduled with spaced repetition (Leitner boxes): a correct answer moves
+Practice questions are scheduled with spaced repetition (Leitner boxes): a correct answer moves
 a case up a box (due again after 2 min, 10 min, 1 day, 3 days, 7 days, 21 days), a wrong answer sends
 it back to the start. Cases that are due come first, weighted towards the ones you struggle
 with; when none is due, any case may come up.
@@ -124,7 +154,8 @@ Layout:
 | `public/js/pll.js` | the 21 cases as algorithms + question state generation |
 | `public/js/quiz.js` | picks the case, its angle and which answer buttons to offer; records answers in the stats (per case, per angle, mix-ups, Leitner box) |
 | `public/js/tree.js` | the two recognition decision trees (pattern-first, corner-first), as questions with predicates on the visible stickers; the pattern-first one also carries the guide's sticker strips |
-| `public/js/guide.js` | the recognition guide: the pattern-first tree as cards, with an example cube found for every rule |
+| `public/js/guide.js` | the recognition guide: the pattern-first tree as cards, with an example cube found for every rule (also a game stage's new rules) |
+| `public/js/game.js` | Game mode: the stages, the looks (case and angle) each brings in with their rules from the guide, and a stage's deck of questions |
 | `public/js/alg.js` | finds triggers, repeats and set-up/undo pairs in an algorithm and renders it marked up |
 | `public/js/explorer.js` | the algorithm explorer: every case with its diagram and algorithm |
 | `public/js/tip.js` | tooltips for `data-tip` elements (hover, focus, tap) |
@@ -140,7 +171,10 @@ algorithm shown always solves what you see. The tests verify that the bottom two
 top face stay solved for every algorithm, that all 21 cases are distinct, and that AUF/colour
 rotation never changes which case a state is. Both decision trees are tested the same way: for
 every case, AUF and rotation, exactly one answer applies at each step and the path ends at
-the right case. The test also checks that every branch is reached by some case.
+the right case. The test also checks that every branch is reached by some case. The game's
+stages are checked too: each brings in a new case, every case comes up from every angle by the
+last one, and the guide's rule given for a case from an angle holds for every AUF, rotation and
+top colour at that angle.
 
 ## Deploy (GitHub Pages)
 

@@ -14,6 +14,7 @@ const SHELL = [
   'js/app.js',
   'js/cube.js',
   'js/explorer.js',
+  'js/game.js',
   'js/guide.js',
   'js/pll.js',
   'js/quiz.js',

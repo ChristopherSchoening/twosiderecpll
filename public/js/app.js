@@ -1,18 +1,22 @@
 import { PLL, questionState, arrows, group, members } from './pll.js';
 import { stickers, scheme, COLOURS } from './cube.js';
 import { renderCube, renderTopView } from './render.js';
-import { newQuestion, recordAnswer } from './quiz.js';
+import { newQuestion, question, recordAnswer } from './quiz.js';
 import { load, save } from './store.js';
 import { tree, view, explain } from './tree.js';
 import { renderGuide } from './guide.js';
 import { renderExplorer } from './explorer.js';
 import { algNode } from './alg.js';
 import { setupTips } from './tip.js';
+import { STAGES, newCases, stageCases, newLooks, deck, draw, settle, restore } from './game.js';
 
 const $ = (id) => document.getElementById(id);
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const data = load();
+data.game = restore(data.game);
 const session = { right: 0, total: 0, streak: 0 };
+// The answers for `cases`, as the buttons name them.
+const answers = (cases) => [...new Set(cases.map((p) => group(p.name, data.merge)))].join(', ');
 let q = null;
 let answered = false;
 let shownAt = 0;
@@ -22,7 +26,7 @@ function applyTheme() {
   document.documentElement.style.colorScheme = data.theme ?? '';
 }
 
-// The optional clock under the cube (setting "Show timer", quiz mode only): counts up while
+// The optional clock under the cube (setting "Show timer", Practice and Game): counts up while
 // a question is open and stops at the answer, showing how long it took. The answer time is
 // tracked for the stats either way.
 function showClock(ms) {
@@ -31,33 +35,84 @@ function showClock(ms) {
 function startClock() {
   clearInterval(ticker);
   shownAt = performance.now();
-  $('clock').hidden = !data.timer || data.mode !== 'quiz';
+  $('clock').hidden = !data.timer || data.mode === 'tree';
   if ($('clock').hidden) return;
   showClock(0);
   ticker = setInterval(() => showClock(performance.now() - shownAt), 100);
 }
 
+// A new case: in Game mode the next one of the stage (or the stage's intro, before it starts),
+// otherwise one of the quizzed cases.
 function showQuestion() {
-  const cases = PLL.filter((p) => data.cases.includes(p.name));
-  q = newQuestion({ choices: data.choices, last: q?.target.name, cases, stats: data.stats, top: data.top, merge: data.merge });
+  if (data.mode === 'game') {
+    if (!data.game.left) return showIntro();
+    const look = draw(data.game.left, q?.target.name);
+    q = question({ target: look.case, angle: look.angle, choices: data.choices, cases: stageCases(data.game.stage), top: data.top, merge: data.merge });
+    q.look = look.id;
+  } else {
+    const cases = PLL.filter((p) => data.cases.includes(p.name));
+    q = newQuestion({ choices: data.choices, last: q?.target.name, cases, stats: data.stats, top: data.top, merge: data.merge });
+  }
   q.state = questionState(q.target, q.auf, q.yaw, q.top);
   q.view = view(q.state, q.top);
   drawCube();
   present();
 }
 
+// The mode switch, and what goes with a mode: the session score (Practice) or the stage (Game).
+function showMode() {
+  for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === data.mode);
+  $('score').hidden = data.mode !== 'quiz';
+  $('game').hidden = data.mode !== 'game';
+  if (data.mode === 'game') showStage();
+}
+
+// Game mode: the stage picker, and how far into the stage `g` (a game, game.js:restore) the
+// player is: the answers right, against those plus the questions left (a miss adds one).
+function renderStages() {
+  $('stage-pick').replaceChildren(...STAGES.map((_, k) => new Option(`Stage ${k + 1}: ${answers(newCases(k))}`, k)));
+}
+function showStage(g = data.game) {
+  $('stage-pick').value = g.stage;
+  $('progress').hidden = $('togo').hidden = !g.left;
+  if (!g.left) return;
+  $('progress').value = g.done / (g.done + g.left.length);
+  $('togo').textContent = g.left.length ? `${g.left.length} to go` : 'Stage cleared!';
+}
+
+// Game mode, before a stage starts: the cases it brings in, and its new rules as the guide's
+// cards.
+function showIntro() {
+  q = null;
+  clearInterval(ticker);
+  showMode();
+  $('board').hidden = true;
+  $('intro').hidden = false;
+  const k = data.game.stage;
+  const looks = newLooks(k);
+  const others = [...new Set(looks.map((l) => l.case))].filter((p) => !newCases(k).includes(p));
+  $('intro-new').replaceChildren(
+    Object.assign(document.createElement('b'), { textContent: 'New: ' }),
+    answers(newCases(k)),
+    others.length ? `, and ${answers(others)} from new angles.` : '.',
+  );
+  renderGuide($('intro-cards'), new Set(looks.map((l) => l.rule)));
+}
+
 // Starts the current case afresh in the current mode.
 function present() {
   answered = false;
+  $('intro').hidden = true;
+  $('board').hidden = false;
   $('next').hidden = true;
-  $('skip').hidden = data.mode !== 'quiz';
+  $('next').textContent = 'Next';
+  $('skip').hidden = data.mode === 'tree';
   $('path').replaceChildren();
   $('explain').replaceChildren();
   $('topview').hidden = true;
   $('map').hidden = data.mode !== 'tree';
   for (const li of document.querySelectorAll('#map .on')) li.classList.remove('on');
-  $('score').hidden = data.mode === 'tree';
-  for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === data.mode);
+  showMode();
   $('choices').classList.toggle('tree', data.mode === 'tree');
   startClock();
   if (data.mode === 'tree') {
@@ -162,15 +217,20 @@ function renderMap(node) {
   return frag;
 }
 
-// Closes the open quiz question and records the answer (`picked`, or null for none) in the
-// stats and the session score. Returns whether it was right.
-function record(picked) {
+// Closes the open question: stops the clock, showing how long the answer took, and returns
+// that time.
+function closeQuestion() {
   answered = true;
   clearInterval(ticker);
   const ms = performance.now() - shownAt;
   showClock(ms);
+  return ms;
+}
 
-  const ok = recordAnswer(data.stats, q, picked, ms);
+// Closes the open Practice question and records the answer (`picked`, or null for none) in the
+// stats and the session score. Returns whether it was right.
+function record(picked) {
+  const ok = recordAnswer(data.stats, q, picked, closeQuestion());
   save(data);
 
   session.total++;
@@ -180,10 +240,28 @@ function record(picked) {
   return ok;
 }
 
+// Closes the open Game question and settles its look in the stage's deck; the stats and the
+// session score stay as they are. Clearing the deck clears the stage: the next one is up (after
+// the last, the first again), to start with Next. Returns whether the answer was right.
+function play(picked) {
+  closeQuestion();
+  const ok = picked === q.answer;
+  const g = data.game;
+  settle(g.left, q.look, ok);
+  g.done += ok;
+  if (!g.left.length) {
+    data.game = { stage: (g.stage + 1) % STAGES.length, left: null, done: 0 };
+    $('next').textContent = data.game.stage ? `On to stage ${data.game.stage + 1}` : 'All stages cleared! Play again';
+  }
+  save(data);
+  showStage(g);
+  return ok;
+}
+
 // `picked` is the chosen answer, or null for a skip (counts as wrong).
 function answer(picked) {
   if (answered) return;
-  const ok = record(picked);
+  const ok = data.mode === 'game' ? play(picked) : record(picked);
 
   for (const b of $('choices').children) {
     b.disabled = true;
@@ -275,18 +353,34 @@ $('theme-btn').addEventListener('click', () => {
   save(data);
   applyTheme();
 });
-// The decision tree works on the case on screen, to help identify it; using it on an open
-// quiz question counts as a wrong answer. The quiz starts a new one (the current one may have
-// been walked in the tree).
+// Learn (the decision tree) works on the case on screen, to help identify it; using it on an
+// open Practice or Game question counts as a wrong answer. Practice and Game start a new one
+// (the current one may have been walked in the tree). With no case on screen (a stage's
+// intro), Learn starts with a new one too.
 for (const b of document.querySelectorAll('[data-mode]')) {
   b.addEventListener('click', () => {
-    if (data.mode === 'quiz' && b.dataset.mode === 'tree' && !answered) record(null);
+    if (b.dataset.mode === 'tree' && q && !answered) {
+      if (data.mode === 'quiz') record(null);
+      if (data.mode === 'game') play(null);
+    }
     data.mode = b.dataset.mode;
     save(data);
-    if (data.mode === 'tree') present();
+    if (data.mode === 'tree' && q) present();
     else showQuestion();
   });
 }
+// Game mode: Start begins the stage on screen; picking a stage goes to its intro (to replay it,
+// or to skip ahead).
+$('start').addEventListener('click', () => {
+  Object.assign(data.game, { left: deck(data.game.stage), done: 0 });
+  save(data);
+  showQuestion();
+});
+$('stage-pick').addEventListener('change', (e) => {
+  data.game = { stage: Number(e.target.value), left: null, done: 0 };
+  save(data);
+  showQuestion();
+});
 $('choice-count').addEventListener('change', (e) => {
   data.choices = Number(e.target.value);
   save(data);
@@ -300,7 +394,7 @@ $('show-timer').addEventListener('change', (e) => {
 $('gray-f2l').addEventListener('change', (e) => {
   data.gray = e.target.checked;
   save(data);
-  drawCube();
+  if (q) drawCube();
 });
 // The tree only changes the steps, not the answers, so the stats stay.
 $('pattern-tree').addEventListener('change', (e) => {
@@ -320,15 +414,16 @@ $('merge-mirrors').addEventListener('change', (e) => {
   data.cases = PLL.map((p) => p.name);
   save(data);
   renderTree();
+  renderStages();
   setCases(data.cases);
   renderStats();
   showQuestion();
 });
-// Closing the menu, the guide or the explorer on an unanswered quiz question starts a new one,
-// so the time restarts and the guide can't be used to look the case up.
+// Closing the menu, the guide or the explorer on an unanswered Practice or Game question starts
+// a new one, so the time restarts and the guide can't be used to look the case up.
 for (const id of ['menu', 'guide', 'algs']) {
   $(id).addEventListener('close', () => {
-    if (!answered && data.mode === 'quiz') showQuestion();
+    if (q && !answered && data.mode !== 'tree') showQuestion();
   });
 }
 $('top-colour').replaceChildren(...[...COLOURS, 'random'].map((c) => Object.assign(document.createElement('option'), {
@@ -361,7 +456,7 @@ function casesChanged() {
   if (!enough || names.join() === data.cases.join()) return;
   data.cases = names;
   save(data);
-  showQuestion();
+  if (data.mode !== 'game') showQuestion(); // the game asks its own cases
 }
 $('case-list').addEventListener('change', casesChanged);
 $('cases-all').addEventListener('click', () => setCases(PLL.map((p) => p.name)));
@@ -387,6 +482,7 @@ $('expand-all').addEventListener('click', () => {
   $('expand-all').textContent = open ? 'Collapse all' : 'Expand all';
 });
 
+renderStages();
 applyTheme();
 showQuestion();
 

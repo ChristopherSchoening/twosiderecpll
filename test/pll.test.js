@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { solved, apply, invert, stickers, scheme, COLOURS, SCHEME, FACES } from '../public/js/cube.js';
 import { PLL, questionState, arrows, group, members, views } from '../public/js/pll.js';
-import { newQuestion, review, recordAnswer } from '../public/js/quiz.js';
+import { newQuestion, question, review, recordAnswer } from '../public/js/quiz.js';
 import { view } from '../public/js/tree.js';
 
 const key = (s) => `${s.pos}|${s.n}|${s.color}`;
@@ -223,6 +223,17 @@ test('newQuestion shows a case from the angles the user struggles with more, sti
       shown.add((q.auf + q.yaw) % 4);
     }
     assert.equal(shown.size, 4, name);
+  }
+});
+
+test('question shows the given case from the given angle, with answers from the given cases', () => {
+  const cases = PLL.filter((p) => ['F', 'Ja', 'Jb', 'Ua', 'Ub'].includes(p.name));
+  const target = PLL.find((p) => p.name === 'Ub');
+  for (let i = 0; i < 50; i++) {
+    const q = question({ target, angle: 3, choices: 6, cases, merge: true });
+    assert.equal(q.target, target);
+    assert.equal((q.auf + q.yaw) % 4, 3);
+    assert.deepEqual([q.answer, q.options], ['U', ['F', 'J', 'U']]);
   }
 });
 

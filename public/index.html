@@ -24,25 +24,39 @@
 
   <main>
     <div class="modes" role="group" aria-label="Mode">
-      <button data-mode="quiz">Pick the case</button>
-      <button data-mode="tree">Decision tree</button>
+      <button data-mode="quiz">Practice</button>
+      <button data-mode="tree">Learn</button>
+      <button data-mode="game">Game</button>
     </div>
-    <div class="stage" role="img" aria-label="A Rubik's cube with the bottom two layers solved, seen from the front-right">
-      <div id="cube" class="cube"></div>
+    <div id="game" class="game" hidden>
+      <select id="stage-pick" aria-label="Stage"></select>
+      <progress id="progress" max="1" aria-label="Stage progress"></progress>
+      <span id="togo"></span>
     </div>
-    <ol id="path" class="path"></ol>
-    <p id="clock" class="clock" hidden>0.0 s</p>
-    <p id="feedback" class="feedback" aria-live="polite"></p>
-    <div id="choices" class="choices"></div>
-    <button id="skip" class="skip" hidden>Skip — show the answer</button>
-    <div id="topview" class="topview" role="img" hidden></div>
-    <div id="explain" class="explain"></div>
-    <button id="next" class="next" hidden>Next</button>
-    <details id="map" class="map" hidden>
-      <summary>The whole decision tree</summary>
-      <button type="button" id="expand-all">Expand all</button>
-      <div id="map-root"></div>
-    </details>
+    <section id="intro" class="intro" hidden>
+      <p id="intro-new"></p>
+      <p class="note">The cards are from the recognition guide: the patterns and rules new in this stage. Each case on them comes up twice from every angle that fits, mixed with some from earlier stages, and a miss comes up once more. Answer them all to clear the stage.</p>
+      <div id="intro-cards"></div>
+      <button type="button" id="start" class="next">Start</button>
+    </section>
+    <div id="board">
+      <div class="stage" role="img" aria-label="A Rubik's cube with the bottom two layers solved, seen from the front-right">
+        <div id="cube" class="cube"></div>
+      </div>
+      <ol id="path" class="path"></ol>
+      <p id="clock" class="clock" hidden>0.0 s</p>
+      <p id="feedback" class="feedback" aria-live="polite"></p>
+      <div id="choices" class="choices"></div>
+      <button id="skip" class="skip" hidden>Skip — show the answer</button>
+      <div id="topview" class="topview" role="img" hidden></div>
+      <div id="explain" class="explain"></div>
+      <button id="next" class="next" hidden>Next</button>
+      <details id="map" class="map" hidden>
+        <summary>The whole decision tree</summary>
+        <button type="button" id="expand-all">Expand all</button>
+        <div id="map-root"></div>
+      </details>
+    </div>
     <button type="button" id="guide-btn" class="guide-link">Recognition guide</button>
     <button type="button" id="algs-btn" class="guide-link">Algorithm explorer</button>
   </main>

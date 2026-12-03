@@ -53,15 +53,20 @@ function cube({ name, state, k }) {
   return box;
 }
 
-export function renderGuide(el) {
+// The guide's cards; with `only` (a set of rules, the options of the tree's second level) just
+// those rules, on their own cards.
+export function renderGuide(el, only) {
   const found = examples();
-  el.replaceChildren(...tree(true, true).options.map((pattern, i) => make('section', { className: 'card' },
-    make('h3', {}, make('span', { className: 'num', textContent: i + 1 }), make('span', { textContent: pattern.label }), strip(pattern.strip)),
-    make('p', { textContent: pattern.next.q }),
-    make('ul', {}, ...pattern.next.options.map((rule) => make('li', {},
-      make('div', { className: 'rule' }, strip(rule.strip), make('span', { textContent: rule.label })),
-      make('b', { textContent: rule.next }),
-      cube(found.get(rule)),
-    ))),
-  )));
+  el.replaceChildren(...tree(true, true).options.flatMap((pattern, i) => {
+    const rules = pattern.next.options.filter((rule) => !only || only.has(rule));
+    return rules.length ? [make('section', { className: 'card' },
+      make('h3', {}, make('span', { className: 'num', textContent: i + 1 }), make('span', { textContent: pattern.label }), strip(pattern.strip)),
+      make('p', { textContent: pattern.next.q }),
+      make('ul', {}, ...rules.map((rule) => make('li', {},
+        make('div', { className: 'rule' }, strip(rule.strip), make('span', { textContent: rule.label })),
+        make('b', { textContent: rule.next }),
+        cube(found.get(rule)),
+      ))),
+    )] : [];
+  }));
 }
