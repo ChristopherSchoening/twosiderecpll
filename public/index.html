@@ -44,6 +44,7 @@
       <div id="map-root"></div>
     </details>
     <button type="button" id="guide-btn" class="guide-link">Recognition guide</button>
+    <button type="button" id="algs-btn" class="guide-link">Algorithm explorer</button>
   </main>
 
   <dialog id="menu">
@@ -91,7 +92,7 @@
     </form>
   </dialog>
 
-  <dialog id="guide">
+  <dialog id="guide" class="page">
     <form method="dialog">
       <div class="top">
         <h2>Recognition guide</h2>
@@ -118,6 +119,19 @@
       <div id="guide-body"></div>
     </form>
   </dialog>
+
+  <dialog id="algs" class="page">
+    <form method="dialog">
+      <div class="top">
+        <h2>Algorithm explorer</h2>
+        <button>Close</button>
+      </div>
+      <p class="note">All 21 cases with their algorithms. The diagram shows the last layer from above (back at the top), with arrows for where the algorithm moves each piece.</p>
+      <div id="algs-body" class="alg-list"></div>
+    </form>
+  </dialog>
+
+  <div id="tip" role="tooltip" hidden></div>
 
   <script type="module" src="js/app.js"></script>
 </body>

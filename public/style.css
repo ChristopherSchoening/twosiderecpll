@@ -89,7 +89,7 @@ button.icon { min-height: 40px; min-width: 40px; padding: 0; }
 .topview svg { --ink: #0d0d0d; }
 .tv-cells rect { fill: var(--c); stroke: #0d0d0d; stroke-width: 0.6; }
 .tv-arrows line { stroke: var(--ink); stroke-width: 0.8; }
-#tv-head path { fill: var(--ink); }
+.tv-head path { fill: var(--ink); }
 
 .clock { text-align: center; margin: 4px 0 0; font-variant-numeric: tabular-nums; opacity: 0.75; }
 
@@ -112,8 +112,10 @@ button.icon { min-height: 40px; min-width: 40px; padding: 0; }
 .explain { font-size: 0.85rem; }
 .explain p { margin: 12px 0 2px; font-weight: 600; }
 .explain ul { list-style: none; margin: 0; padding: 0; }
-.explain li { margin: 2px 0; }
-.explain li.no { color: var(--bad); font-weight: 600; }
+.explain li { margin: 6px 0; }
+.explain li > * { display: block; }
+.explain li span { padding-left: 1.4em; }
+.explain li.no { color: var(--bad); }
 .explain li.later { opacity: 0.55; }
 
 /* --- decision tree mode --- */
@@ -127,7 +129,6 @@ button.icon { min-height: 40px; min-width: 40px; padding: 0; }
   display: block;
   width: 100%;
   min-height: 32px;
-  margin-bottom: 32px;
   border-width: 1px 0 0;
   border-radius: 0;
   padding-inline: 0;
@@ -135,6 +136,8 @@ button.icon { min-height: 40px; min-width: 40px; padding: 0; }
   text-align: left;
   font-weight: 600;
 }
+.guide-link + .guide-link { margin-top: 0; }
+.guide-link:last-child { margin-bottom: 32px; }
 .guide-link::after { content: ' ›' / ''; }
 .map > summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 .map button { min-height: 32px; margin: 4px 0 8px; }
@@ -144,7 +147,22 @@ button.icon { min-height: 40px; min-width: 40px; padding: 0; }
 .map li summary { cursor: pointer; }
 .map li.on > details > summary, .map li.on > span { font-weight: 700; color: var(--good); }
 .map li > details[open] { margin-bottom: 6px; }
-.map code { font-size: 0.75rem; opacity: 0.7; }
+.map [data-tip] { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
+
+#tip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 10;
+  max-width: min(92vw, 360px);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--fg);
+  color: var(--bg);
+  font: 0.8rem/1.4 ui-monospace, monospace;
+  white-space: pre-line;
+  pointer-events: none;
+}
 
 /* --- stats dialog --- */
 dialog { background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 14px; max-width: min(92vw, 420px); }
@@ -161,8 +179,8 @@ dialog .case-list label { justify-content: flex-start; gap: 6px; margin: 0; min-
 .hint { color: var(--bad); font-size: 0.85rem; margin: 8px 0 0; }
 
 /* --- recognition guide --- */
-#guide { max-width: min(94vw, 560px); padding-top: 0; font-size: 0.9rem; }
-#guide .top {
+.page { max-width: min(94vw, 560px); padding-top: 0; font-size: 0.9rem; }
+.page .top {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -172,10 +190,10 @@ dialog .case-list label { justify-content: flex-start; gap: 6px; margin: 0; min-
   padding: 12px 0 8px;
   background: var(--card);
 }
-#guide h2 { font-size: 1.1rem; margin: 0; }
-#guide .top button { min-height: 40px; }
-#guide ol { padding-left: 1.4em; }
-#guide .note { opacity: 0.8; }
+.page h2 { font-size: 1.1rem; margin: 0; }
+.page .top button { min-height: 40px; }
+.page ol { padding-left: 1.4em; }
+.page .note { opacity: 0.8; }
 .terms {
   display: grid;
   grid-template-columns: max-content 1fr;
@@ -215,3 +233,9 @@ dialog .case-list label { justify-content: flex-start; gap: 6px; margin: 0; min-
 .strip i:nth-child(3) { margin-right: 5px; }
 .strip i.any { border: 1px dashed var(--line); background: none; }
 .mini { --s: 11px; width: 52px; height: 52px; display: grid; place-items: center; perspective: 200px; }
+
+/* --- algorithm explorer --- */
+.alg-list { display: grid; gap: 8px 12px; grid-template-columns: auto auto 1fr; align-items: center; }
+.alg { display: contents; }
+.alg .topview { --s: 30px; margin: 0; }
+.alg code { font-size: 0.8rem; }

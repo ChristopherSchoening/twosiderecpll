@@ -5,6 +5,8 @@ import { newQuestion, review } from './quiz.js';
 import { load, save } from './store.js';
 import { tree, view, explain } from './tree.js';
 import { renderGuide } from './guide.js';
+import { renderExplorer } from './explorer.js';
+import { setupTips } from './tip.js';
 
 const $ = (id) => document.getElementById(id);
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -138,13 +140,11 @@ function renderMap(node) {
       label.textContent = o.label;
       const name = document.createElement('b');
       name.textContent = o.next;
-      li.append(label, ' → ', name);
       const cases = members(o.next, data.merge);
-      for (const p of cases) {
-        const alg = document.createElement('code');
-        alg.textContent = p.alg;
-        li.append(' ', ...(cases.length > 1 ? [`${p.name}: `] : []), alg);
-      }
+      name.dataset.tip = cases.map((p) => (cases.length > 1 ? `${p.name}: ${p.alg}` : p.alg)).join('\n');
+      name.tabIndex = 0;
+      name.setAttribute('aria-describedby', 'tip');
+      li.append(label, ' → ', name);
     } else {
       const d = document.createElement('details');
       const s = document.createElement('summary');
@@ -219,7 +219,11 @@ function explanation(title, name) {
     const li = document.createElement('li');
     li.className = { true: 'ok', false: 'no', null: 'later' }[s.holds];
     const mark = { true: '✓', false: '✗', null: '·' }[s.holds];
-    li.textContent = `${mark} ${s.q} → ${s.label}${s.here ? ` (here: ${s.here})` : ''}`;
+    const q = document.createElement('b');
+    q.textContent = `${mark} ${s.q}`;
+    const a = document.createElement('span');
+    a.textContent = `${s.label}${s.here ? ` (here: ${s.here})` : ''}`;
+    li.append(q, a);
     ul.append(li);
   }
   return [h, ul];
@@ -256,6 +260,11 @@ $('guide-btn').addEventListener('click', () => {
   if (!$('guide-body').childElementCount) renderGuide($('guide-body'));
   clearInterval(ticker); // like the menu (see the close handler)
   $('guide').showModal();
+});
+$('algs-btn').addEventListener('click', () => {
+  if (!$('algs-body').childElementCount) renderExplorer($('algs-body'));
+  clearInterval(ticker); // like the menu (see the close handler)
+  $('algs').showModal();
 });
 $('theme-btn').addEventListener('click', () => {
   const dark = data.theme ? data.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
@@ -312,9 +321,9 @@ $('merge-mirrors').addEventListener('change', (e) => {
   renderStats();
   showQuestion();
 });
-// Closing the menu or the guide on an unanswered quiz question starts a new one, so the time
-// restarts and the guide can't be used to look the case up.
-for (const id of ['menu', 'guide']) {
+// Closing the menu, the guide or the explorer on an unanswered quiz question starts a new one,
+// so the time restarts and the guide can't be used to look the case up.
+for (const id of ['menu', 'guide', 'algs']) {
   $(id).addEventListener('close', () => {
     if (!answered && data.mode === 'quiz') showQuestion();
   });
@@ -367,6 +376,7 @@ function renderTree() {
   $('expand-all').textContent = 'Expand all';
 }
 renderTree();
+setupTips($('map-root'), $('tip'));
 $('expand-all').addEventListener('click', () => {
   const all = document.querySelectorAll('#map-root details');
   const open = [...all].some((d) => !d.open);

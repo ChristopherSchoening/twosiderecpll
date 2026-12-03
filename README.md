@@ -15,7 +15,7 @@ transforms from a small sticker-level cube simulator.
    algorithm moves each piece, and the decision tree's reasoning: the steps that lead to the
    right case (all ✓), and for a wrong pick the path towards your pick: ✓ up to the rule that
    rules it out, ✗ at that rule (with what this cube shows instead), then the rest of your
-   pick's path greyed out. Press **Next** for the next case. Don't know it? **Skip** counts
+   pick's path greyed out. Each step is a bold question with its answer on the next line. Press **Next** for the next case. Don't know it? **Skip** counts
    as wrong and shows the answer the same way.
 3. **☰** opens the stats (per-case count, accuracy, average time) and the number of answer
    choices (4 / 6 / 9 / all 21). Fewer choices makes it easier; "All 21" is the real thing.
@@ -31,7 +31,8 @@ A wrong answer turns red and you try again. The steps you got right are listed a
 current question. The last step names the case and shows its algorithm. This mode doesn't
 change the stats. Below the cube, **The whole decision tree** opens the full tree for
 browsing (expand branches one by one, or all at once). The steps you've taken in the
-current round are highlighted in it.
+current round are highlighted in it. Its cases are underlined: hover one (or tap it on a
+touch screen) to see its algorithm.
 4. **◐** toggles light/dark. By default it follows the system setting.
 
 Every question is randomised: the case, the AUF (the U-turn offset of the top layer) and
@@ -65,6 +66,10 @@ out on one page, in the style of
 the terms, then a card per pattern with a row per rule. Patterns and rules are drawn as a
 strip of the six stickers you see, and every rule shows its case on a cube that fits it.
 Closing the guide on an unanswered quiz question starts a new one.
+
+**Algorithm explorer** (at the bottom of the page, in both modes) lists all 21 cases, each
+with a top-down diagram and its algorithm. Closing it on an unanswered quiz question starts a
+new one.
 
 **Gray first two layers** (off by default) draws everything below the top layer gray, so
 only the last layer shows colours.
@@ -101,6 +106,8 @@ Layout:
 | `public/js/quiz.js` | picks the case and which answer buttons to offer |
 | `public/js/tree.js` | the two recognition decision trees (pattern-first, corner-first), as questions with predicates on the visible stickers; the pattern-first one also carries the guide's sticker strips |
 | `public/js/guide.js` | the recognition guide: the pattern-first tree as cards, with an example cube found for every rule |
+| `public/js/explorer.js` | the algorithm explorer: every case with its diagram and algorithm |
+| `public/js/tip.js` | tooltips for `data-tip` elements (hover, focus, tap) |
 | `public/js/render.js` | draws stickers as CSS 3D elements |
 | `public/js/store.js` | `localStorage` persistence |
 | `public/js/app.js` | UI wiring |
